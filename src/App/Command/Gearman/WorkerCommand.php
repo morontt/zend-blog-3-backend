@@ -56,6 +56,7 @@ class WorkerCommand extends Command
     {
         $worker = new GearmanWorker();
         $worker->addServer($this->host, $this->port);
+        $worker->setTimeout(30000);
 
         foreach ($this->chain->getTaskExecutors() as $executor) {
             $worker->addFunction(
@@ -69,10 +70,18 @@ class WorkerCommand extends Command
         $stop = time() + (int)$input->getOption('max-time');
         $output->writeln('<info>Waiting for job...</info>');
 
-        while ($worker->work()) {
-            if ($worker->returnCode() != GEARMAN_SUCCESS) {
-                $output->writeln('<info>return_code:</info> ' . $worker->returnCode());
+        while ($worker->work() || $worker->returnCode() == GEARMAN_TIMEOUT) {
+            $lastCode = $worker->returnCode();
+            if (
+                $lastCode != GEARMAN_SUCCESS
+                && $lastCode != GEARMAN_TIMEOUT
+            ) {
+                $output->writeln('<info>return_code:</info> ' . $lastCode);
                 break;
+            }
+
+            if ($lastCode == GEARMAN_TIMEOUT) {
+                $output->writeln('<info>Timeout. Waiting for next job...</info>');
             }
 
             if (time() > $stop) {
