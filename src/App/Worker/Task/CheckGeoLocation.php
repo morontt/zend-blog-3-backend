@@ -10,10 +10,12 @@ declare(strict_types=1);
 
 namespace App\Worker\Task;
 
+use App\Exception\AppException;
 use App\Repository\TrackingRepository;
 use App\Service\IpInfo;
 use App\Worker\BaseExecutor;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpClient\Exception\ClientException;
 
 class CheckGeoLocation extends BaseExecutor
 {
@@ -40,9 +42,13 @@ class CheckGeoLocation extends BaseExecutor
         }
 
         $ip = $data['ip'];
-        $location = $this->ipInfo->getLocationByIp($ip);
-        if ($location) {
-            $this->repository->updateLocation($location, $ip);
+        try {
+            $location = $this->ipInfo->getLocationByIp($ip);
+            if ($location) {
+                $this->repository->updateLocation($location, $ip);
+            }
+        } catch (ClientException|AppException $e) {
+            $this->error('IP info error', ['exception' => $e]);
         }
     }
 }
