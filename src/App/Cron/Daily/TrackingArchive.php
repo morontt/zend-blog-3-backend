@@ -78,11 +78,11 @@ class TrackingArchive implements DailyCronServiceInterface
                     }
 
                     if ($addHeader) {
-                        fputcsv($fp, $this->archiveHeader());
+                        fputcsv($fp, $this->archiveHeader(), escape: '');
                     }
                 }
 
-                $res = fputcsv($fp, $this->archiveData($trackingItem));
+                $res = fputcsv($fp, $this->archiveData($trackingItem), escape: '');
                 if ($res === false) {
                     throw new RuntimeException('Failed to write data: ' . $fileName);
                 }
