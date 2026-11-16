@@ -38,6 +38,8 @@ class CheckGeoLocation extends BaseExecutor
     public function handle(array $data): void
     {
         if (empty($data['ip']) || !filter_var($data['ip'], FILTER_VALIDATE_IP)) {
+            $this->warning('Invalid IP', ['ip' => $data['ip']]);
+
             return;
         }
 

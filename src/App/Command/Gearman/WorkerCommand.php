@@ -69,6 +69,7 @@ class WorkerCommand extends Command
 
         $stop = time() + (int)$input->getOption('max-time');
         $output->writeln('<info>Waiting for job...</info>');
+        $this->info('Start worker');
 
         while ($worker->work() || $worker->returnCode() == GEARMAN_TIMEOUT) {
             $lastCode = $worker->returnCode();
@@ -77,6 +78,7 @@ class WorkerCommand extends Command
                 && $lastCode != GEARMAN_TIMEOUT
             ) {
                 $output->writeln('<info>return_code:</info> ' . $lastCode);
+                $this->info('Stop by return code', ['return_code' => $lastCode]);
                 break;
             }
 
@@ -86,6 +88,7 @@ class WorkerCommand extends Command
 
             if (time() > $stop) {
                 $output->writeln('<info>Stop by timeout</info>');
+                $this->info('Stop by timeout');
                 break;
             }
         }

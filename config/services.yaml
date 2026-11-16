@@ -78,6 +78,7 @@ services:
         arguments:
             $host: '%gearman_host%'
             $port: '%gearman_port%'
+            $logger: '@monolog.logger.worker'
 
     App\EventListener\Doctrine\IgnoreTablesListener:
         tags:
@@ -197,6 +198,18 @@ services:
     App\Cron\Hourly\TelegramUpdates:
         arguments:
             $adminId: "%telegram_admin_id%"
+
+    App\Worker\Task\CheckGeoLocation:
+        arguments:
+            $logger: '@monolog.logger.worker'
+
+    App\Worker\Task\SpoolSend:
+        arguments:
+            $logger: '@monolog.logger.worker'
+
+    App\Worker\Task\TrackingActivity:
+        arguments:
+            $logger: '@monolog.logger.worker'
 
     mtt_blog.telegram_bot:
         class: Xelbot\Telegram\Robot

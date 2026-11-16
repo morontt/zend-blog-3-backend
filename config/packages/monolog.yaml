@@ -2,6 +2,7 @@ monolog:
     channels:
         - telegram
         - deprecation
+        - worker
 
 when@dev:
     monolog:
@@ -15,6 +16,12 @@ when@dev:
                 type: stream
                 channels: [ deprecation ]
                 path: "%kernel.logs_dir%/%kernel.environment%.deprecations.log"
+            worker:
+                type: rotating_file
+                max_files: 10
+                path: "%kernel.logs_dir%/worker.log"
+                level: debug
+                channels: [ 'worker' ]
             console:
                 type: console
                 process_psr_3_messages: false
@@ -58,6 +65,12 @@ when@prod:
                 path: "%kernel.logs_dir%/telegram.log"
                 level: debug
                 channels: [ 'telegram' ]
+            worker:
+                type: rotating_file
+                max_files: 10
+                path: "%kernel.logs_dir%/worker.log"
+                level: debug
+                channels: [ 'worker' ]
             deprecation:
                 type: stream
                 channels: [ deprecation ]

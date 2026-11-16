@@ -36,6 +36,8 @@ class SpoolSend extends BaseExecutor
     public function handle(array $data): void
     {
         if (empty($data['file'])) {
+            $this->warning('Empty file', ['file' => $data['file']]);
+
             return;
         }
 
