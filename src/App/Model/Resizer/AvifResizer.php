@@ -5,52 +5,34 @@ namespace App\Model\Resizer;
 use App\Model\ImageConverterInterface;
 use Imagick;
 use ImagickException;
-use Symfony\Component\Process\Exception\ProcessFailedException;
-use Symfony\Component\Process\Process;
+use RuntimeException;
 
 class AvifResizer extends CommonResizer implements ImageConverterInterface
 {
-    use DebugAnnotation;
-
     /**
      * @throws ImagickException
      */
     public function resize(string $filePath, string $newFilePath, int $width, int $height): void
     {
+        if (!Imagick::queryFormats('AVIF')) {
+            throw new RuntimeException('AVIF format is not supported by Imagick installation.');
+        }
+
         $image = new Imagick($filePath);
         $this->orientate($image);
         $image->stripImage();
 
         $image->resizeImage($width, $height, Imagick::FILTER_LANCZOS, 1);
 
-        $image->setFormat('png');
-        $image->setImageFormat('png');
+        $image->setFormat($this->getFormat());
+        $image->setImageFormat($this->getFormat());
 
-        $image->setCompression(Imagick::COMPRESSION_ZIP);
-        $image->setImageCompression(Imagick::COMPRESSION_ZIP);
+        $image->setImageCompressionQuality(75);
 
         // $this->annotate($width, $height, $image);
 
-        $tmpfile = sys_get_temp_dir() . '/' . uniqid() . '.png';
-        $image->writeImage($tmpfile);
+        $image->writeImage($newFilePath);
         $image->clear();
-
-        $process = new Process([
-            '/usr/bin/cavif',
-            '--quality=75',
-            '--speed=1',
-            '--depth=8',
-            '--quiet',
-            '-o',
-            $newFilePath,
-            $tmpfile,
-        ]);
-        $process->run();
-        unlink($tmpfile);
-
-        if (!$process->isSuccessful()) {
-            throw new ProcessFailedException($process);
-        }
     }
 
     /**
@@ -58,8 +40,12 @@ class AvifResizer extends CommonResizer implements ImageConverterInterface
      */
     public function convert(string $filePath, string $resourcePath): string
     {
+        if (!Imagick::queryFormats('AVIF')) {
+            throw new RuntimeException('AVIF format is not supported by Imagick installation.');
+        }
+
         $pathInfo = pathinfo($filePath);
-        $newFilePath = $pathInfo['dirname'] . '/' . $pathInfo['filename'] . '.avif';
+        $newFilePath = $pathInfo['dirname'] . '/' . $pathInfo['filename'] . '.' . $this->getFormat();
         if (file_exists($resourcePath . '/' . $newFilePath)) {
             return $newFilePath;
         }
@@ -68,34 +54,15 @@ class AvifResizer extends CommonResizer implements ImageConverterInterface
         $this->orientate($image);
         $image->stripImage();
 
-        $image->setFormat('png');
-        $image->setImageFormat('png');
+        $image->setFormat($this->getFormat());
+        $image->setImageFormat($this->getFormat());
 
-        $image->setCompression(Imagick::COMPRESSION_ZIP);
-        $image->setImageCompression(Imagick::COMPRESSION_ZIP);
+        $image->setImageCompressionQuality(75);
 
         // $this->annotate(0, 0, $image);
 
-        $tmpfile = sys_get_temp_dir() . '/' . uniqid() . '.png';
-        $image->writeImage($tmpfile);
+        $image->writeImage($resourcePath . '/' . $newFilePath);
         $image->clear();
-
-        $process = new Process([
-            '/usr/bin/cavif',
-            '--quality=75',
-            '--speed=1',
-            '--depth=8',
-            '--quiet',
-            '-o',
-            $resourcePath . '/' . $newFilePath,
-            $tmpfile,
-        ]);
-        $process->run();
-        unlink($tmpfile);
-
-        if (!$process->isSuccessful()) {
-            throw new ProcessFailedException($process);
-        }
 
         return $newFilePath;
     }
