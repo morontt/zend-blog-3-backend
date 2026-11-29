@@ -29,8 +29,8 @@ class WebpResizer extends CommonResizer implements ImageConverterInterface
         $image->setFormat($this->getFormat());
         $image->setImageFormat($this->getFormat());
 
-        $image->setCompression(Imagick::COMPRESSION_JPEG);
-        $image->setImageCompression(Imagick::COMPRESSION_JPEG);
+        $image->setCompression(Imagick::COMPRESSION_WEBP);
+        $image->setImageCompression(Imagick::COMPRESSION_WEBP);
         $image->setImageCompressionQuality(80);
 
         // $this->annotate($width, $height, $image);
@@ -49,7 +49,7 @@ class WebpResizer extends CommonResizer implements ImageConverterInterface
         }
 
         $pathInfo = pathinfo($filePath);
-        $newFilePath = $pathInfo['dirname'] . '/' . $pathInfo['filename'] . '.webp';
+        $newFilePath = $pathInfo['dirname'] . '/' . $pathInfo['filename'] . '.' . $this->getFormat();
         if (file_exists($resourcePath . '/' . $newFilePath)) {
             return $newFilePath;
         }

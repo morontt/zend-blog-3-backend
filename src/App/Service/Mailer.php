@@ -10,7 +10,7 @@ use App\Repository\EmailSubscriptionSettingsRepository;
 use App\Repository\UserRepository;
 use App\Utils\HashId;
 use App\Utils\VerifyEmail;
-use App\Worker\Task\SpoolSend;
+use App\Worker\Reference as WorkerReference;
 use DirectoryIterator;
 use Exception;
 use Psr\Log\LoggerInterface;
@@ -265,7 +265,7 @@ class Mailer
         fwrite($fp, serialize($messageDTO));
         fclose($fp);
 
-        $this->queueClient->put(SpoolSend::TASK_NAME, ['file' => $fileName]);
+        $this->queueClient->put(WorkerReference::TASK_SPOOL_SEND, ['file' => $fileName]);
     }
 
     private function spoolPath(): string

@@ -12,12 +12,11 @@ namespace App\Worker\Task;
 
 use App\Service\Mailer;
 use App\Worker\BaseExecutor;
+use App\Worker\Reference;
 use Psr\Log\LoggerInterface;
 
 class SpoolSend extends BaseExecutor
 {
-    public const TASK_NAME = 'spool_send';
-
     public function __construct(
         private Mailer $mailer,
         LoggerInterface $logger,
@@ -27,7 +26,7 @@ class SpoolSend extends BaseExecutor
 
     public function getTaskName(): string
     {
-        return self::TASK_NAME;
+        return Reference::TASK_SPOOL_SEND;
     }
 
     /**
