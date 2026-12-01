@@ -70,6 +70,12 @@ abstract class BaseExecutor implements TaskExecutorInterface
     protected function workload(GearmanJob $job): ?array
     {
         $workload = $job->workload();
+        if (!$workload) {
+            $this->error('empty workload');
+
+            return null;
+        }
+
         try {
             return json_decode($workload, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $e) {
