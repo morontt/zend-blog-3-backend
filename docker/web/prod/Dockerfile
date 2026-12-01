@@ -1,4 +1,4 @@
-FROM xelbot/docker-zendblog-admin:1.0.6
+FROM xelbot/docker-zendblog-admin:1.0.7
 
 VOLUME ["/var/www/html", "/var/www/resources"]
 
