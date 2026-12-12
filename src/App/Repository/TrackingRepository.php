@@ -32,7 +32,7 @@ class TrackingRepository extends ServiceEntityRepository
     /**
      * @return Query<null, Tracking>
      */
-    public function getListQuery(): Query
+    public function getListQuery(bool $jsOnly): Query
     {
         $qb = $this->createQueryBuilder('e');
         $qb
@@ -42,6 +42,10 @@ class TrackingRepository extends ServiceEntityRepository
             ->leftJoin('e.geoLocation', 'g')
             ->orderBy('e.id', SortDirection::Descending)
         ;
+
+        if ($jsOnly) {
+            $qb->where($qb->expr()->eq('e.js', $qb->expr()->literal(true)));
+        }
 
         return $qb->getQuery();
     }

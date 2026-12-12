@@ -21,8 +21,10 @@ class TrackingController extends BaseController
     #[Route(path: '', methods: ['GET'])]
     public function findAllAction(Request $request, TrackingRepository $repository): JsonResponse
     {
+        $jsOnly = $request->query->get('is_js') === '1';
+
         $pagination = $this->paginate(
-            $repository->getListQuery(),
+            $repository->getListQuery($jsOnly),
             $request->query->get('page', 1)
         );
 
