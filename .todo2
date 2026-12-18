@@ -66,11 +66,6 @@
           "creation": 1686425194
         },
         {
-          "text": "Migrate to Ember.js 5.*",
-          "priority": "medium",
-          "creation": 1688211065
-        },
-        {
           "text": "Vue.js",
           "priority": "medium",
           "creation": 1774244606,
