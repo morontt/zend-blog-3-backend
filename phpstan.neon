@@ -1,8 +1,13 @@
+includes:
+    - vendor/phpstan/phpstan-doctrine/extension.neon
+    - vendor/phpstan/phpstan-doctrine/rules.neon
+
 parameters:
     level: 6
     paths:
-        - bin/
         - config/
         - web/
-        - src/
+        - src/App/
         - tests/
+    doctrine:
+        objectManagerLoader: tests/object-manager.php

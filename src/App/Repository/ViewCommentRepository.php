@@ -4,9 +4,15 @@ namespace App\Repository;
 
 use App\Entity\Post;
 use App\Entity\ViewComment;
+use App\Repository\Traits\ListQueryTrait;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
+/**
+ * @extends ServiceEntityRepository<ViewComment>
+ */
 class ViewCommentRepository extends ServiceEntityRepository
 {
     use ListQueryTrait;
@@ -36,5 +42,20 @@ class ViewCommentRepository extends ServiceEntityRepository
         ;
 
         return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * @return Query<null, ViewComment>
+     */
+    public function getListQuery(): Query
+    {
+        $qb = $this->createQueryBuilder('e');
+        $qb
+            ->select('e', 'p')
+            ->innerJoin('e.post', 'p')
+            ->orderBy('e.id', SortDirection::Descending)
+        ;
+
+        return $qb->getQuery();
     }
 }

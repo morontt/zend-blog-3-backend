@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -10,42 +13,33 @@ namespace App\Cron\Daily;
 
 use App\Cron\DailyCronServiceInterface;
 use App\Entity\MediaFile;
+use App\LogTrait;
 use App\Service\BackupService;
 use App\Service\ImageManager;
-use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Flysystem\FilesystemException;
+use Psr\Log\LoggerInterface;
 
 class ImagesBackup implements DailyCronServiceInterface
 {
-    /**
-     * @var EntityManager
-     */
-    protected EntityManagerInterface $em;
+    use LogTrait;
 
     private int $countImported = 0;
-
     private int $countError = 0;
 
-    /**
-     * @var BackupService
-     */
-    protected BackupService $backupService;
-
-    /**
-     * @param EntityManagerInterface $em
-     * @param BackupService $backupService
-     */
-    public function __construct(EntityManagerInterface $em, BackupService $backupService)
-    {
-        $this->em = $em;
-        $this->backupService = $backupService;
+    public function __construct(
+        private EntityManagerInterface $em,
+        private BackupService $backupService,
+        LoggerInterface $logger,
+    ) {
+        $this->setLogger($logger);
     }
 
     public function run(): void
     {
-        /* @var MediaFile[] $images */
-        $images = $this->em->getRepository(MediaFile::class)->getNotBackedUp();
+        /** @var \App\Repository\MediaFileRepository */
+        $mediaRepository = $this->em->getRepository(MediaFile::class);
+        $images = $mediaRepository->getNotBackedUp();
         if (count($images)) {
             foreach ($images as $image) {
                 $remotePath = BackupService::IMAGES_PATH . '/' . $image->getPath();
@@ -60,6 +54,7 @@ class ImagesBackup implements DailyCronServiceInterface
                         $image->setBackedUp(true);
                         $this->em->flush();
                     } catch (FilesystemException $e) {
+                        $this->error('FilesystemException', ['exception' => $e->getMessage()]);
                         $this->countError++;
                     }
                 } else {

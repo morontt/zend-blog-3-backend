@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -9,101 +10,84 @@
 namespace App\Entity;
 
 use App\Entity\Traits\ModifyEntityTrait;
+use App\Repository\MediaFileRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * @ORM\Table()
- *
- * @ORM\Entity(repositoryClass="App\Repository\MediaFileRepository")
- *
- * @ORM\HasLifecycleCallbacks()
- */
+#[ORM\Table]
+#[ORM\Entity(repositoryClass: MediaFileRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 class MediaFile
 {
     use ModifyEntityTrait;
 
     /**
      * @var int
-     *
-     * @ORM\Id
-     *
-     * @ORM\Column(type="integer")
-     *
-     * @ORM\GeneratedValue(strategy="AUTO")
      */
-    protected $id;
+    #[ORM\Id]
+    #[ORM\Column(type: 'integer')]
+    #[ORM\GeneratedValue(strategy: 'AUTO')]
+    private $id;
 
     /**
-     * @var Post
-     *
-     * @ORM\ManyToOne(targetEntity="Post", inversedBy="mediaFiles")
-     *
-     * @ORM\JoinColumn(onDelete="SET NULL", nullable=true)
+     * @var Post|null
      */
-    protected $post;
+    #[ORM\JoinColumn(onDelete: 'SET NULL', nullable: true)]
+    #[ORM\ManyToOne(targetEntity: Post::class, inversedBy: 'mediaFiles')]
+    private $post;
 
     /**
      * @var string
-     *
-     * @ORM\Column(type="string", unique=true)
      */
-    protected $path;
+    #[ORM\Column(type: 'string', unique: true)]
+    private $path;
 
     /**
-     * @var string
-     *
-     * @ORM\Column(type="string", nullable=true)
+     * @var string|null
      */
-    protected $description;
+    #[ORM\Column(type: 'string', nullable: true)]
+    private $description;
 
     /**
      * @var int
-     *
-     * @ORM\Column(type="integer")
      */
-    protected $fileSize;
+    #[ORM\Column(type: 'integer')]
+    private $fileSize;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(type="boolean")
      */
-    protected $defaultImage = false;
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private $defaultImage = false;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(type="boolean")
      */
-    protected $backedUp = false;
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private $backedUp = false;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(type="smallint", nullable=true, options={"unsigned": true})
      */
+    #[ORM\Column(type: 'smallint', nullable: true, options: ['unsigned' => true])]
     private $width;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(type="smallint", nullable=true, options={"unsigned": true})
      */
+    #[ORM\Column(type: 'smallint', nullable: true, options: ['unsigned' => true])]
     private $height;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(type="text", length=65535, nullable=true)
      */
+    #[ORM\Column(type: 'text', length: 65535, nullable: true)]
     private $pictureTag;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(type="text", length=65535, nullable=true)
      */
+    #[ORM\Column(type: 'text', length: 65535, nullable: true)]
     private $srcSet;
 
     public function __construct()
@@ -128,7 +112,7 @@ class MediaFile
      *
      * @return MediaFile
      */
-    public function setPath(string $path): MediaFile
+    public function setPath(string $path): self
     {
         $this->path = $path;
 
@@ -172,7 +156,7 @@ class MediaFile
      *
      * @return MediaFile
      */
-    public function setPost(?Post $post = null): MediaFile
+    public function setPost(?Post $post = null): self
     {
         $this->post = $post;
 
@@ -196,7 +180,7 @@ class MediaFile
      *
      * @return MediaFile
      */
-    public function setDescription(?string $description = null): MediaFile
+    public function setDescription(?string $description = null): self
     {
         $this->description = $description;
 
@@ -220,7 +204,7 @@ class MediaFile
      *
      * @return MediaFile
      */
-    public function setFileSize(int $fileSize): MediaFile
+    public function setFileSize(int $fileSize): self
     {
         $this->fileSize = $fileSize;
 
@@ -244,7 +228,7 @@ class MediaFile
      *
      * @return MediaFile
      */
-    public function setDefaultImage(bool $defaultImage): MediaFile
+    public function setDefaultImage(bool $defaultImage): self
     {
         $this->defaultImage = $defaultImage;
 
@@ -274,7 +258,7 @@ class MediaFile
      *
      * @return $this
      */
-    public function setBackedUp(bool $backedUp): MediaFile
+    public function setBackedUp(bool $backedUp): self
     {
         $this->backedUp = $backedUp;
 
@@ -294,7 +278,7 @@ class MediaFile
      *
      * @return MediaFile
      */
-    public function setWidth(?int $width): MediaFile
+    public function setWidth(?int $width): self
     {
         $this->width = $width;
 
@@ -314,7 +298,7 @@ class MediaFile
      *
      * @return MediaFile
      */
-    public function setHeight(?int $height): MediaFile
+    public function setHeight(?int $height): self
     {
         $this->height = $height;
 
@@ -334,7 +318,7 @@ class MediaFile
      *
      * @return MediaFile
      */
-    public function setPictureTag(?string $pictureTag): MediaFile
+    public function setPictureTag(?string $pictureTag): self
     {
         $this->pictureTag = $pictureTag;
 
@@ -354,7 +338,7 @@ class MediaFile
      *
      * @return MediaFile
      */
-    public function setSrcSet(?string $srcSet): MediaFile
+    public function setSrcSet(?string $srcSet): self
     {
         $this->srcSet = $srcSet;
 

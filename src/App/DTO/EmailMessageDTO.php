@@ -2,22 +2,24 @@
 
 namespace App\DTO;
 
-use Serializable;
-
-class EmailMessageDTO implements Serializable
+class EmailMessageDTO
 {
+    public const TYPE_NONE = 0;
+    public const TYPE_COMMENT_REPLY = 1;
+    public const TYPE_SYSTEM = 2;
+
     /**
      * @var string
      */
     public string $subject;
 
     /**
-     * @var string|array
+     * @var string
      */
     public $from;
 
     /**
-     * @var string|array
+     * @var string
      */
     public $to;
 
@@ -34,19 +36,16 @@ class EmailMessageDTO implements Serializable
     /**
      * @var int
      */
-    public $type = 0;
+    public $type = self::TYPE_NONE;
 
     /**
      * @var string|null
      */
     public $unsubscribeLink;
 
-    /**
-     * @return string|null
-     */
-    public function serialize()
+    public function __serialize(): array
     {
-        return serialize([
+        return [
             $this->subject,
             $this->from,
             $this->to,
@@ -54,15 +53,15 @@ class EmailMessageDTO implements Serializable
             $this->unsubscribeLink,
             $this->messageText,
             $this->messageHtml,
-        ]);
+        ];
     }
 
     /**
-     * @param $data
+     * @phpstan-ignore missingType.iterableValue
      */
-    public function unserialize($data)
+    public function __unserialize(array $data)
     {
-        list(
+        [
             $this->subject,
             $this->from,
             $this->to,
@@ -70,15 +69,6 @@ class EmailMessageDTO implements Serializable
             $this->unsubscribeLink,
             $this->messageText,
             $this->messageHtml,
-        ) = unserialize($data, ['allowed_classes' => false]);
-    }
-
-    public function getRecipientEmail(): string
-    {
-        if (is_array($this->to)) {
-            return array_key_first($this->to);
-        }
-
-        return $this->to;
+        ] = $data;
     }
 }

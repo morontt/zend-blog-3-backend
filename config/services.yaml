@@ -20,6 +20,13 @@ parameters:
     space_login: '%env(SPACE_LOGIN)%'
     space_password: '%env(SPACE_PASSWORD)%'
     push_gateway_dsn: '%env(PROM_PUSH_GATEWAY_DSN)%'
+    s3_region: '%env(S3_REGION)%'
+    s3_endpoint: '%env(S3_ENDPOINT)%'
+    s3_backet: '%env(S3_BACKET)%'
+    s3_access_key: '%env(S3_ACCESS_KEY)%'
+    s3_secret: '%env(S3_SECRET)%'
+    gearman_host: '%env(GEARMAN_HOST)%'
+    gearman_port: '%env(GEARMAN_PORT)%'
 
 services:
     # default configuration for services in *this* file
@@ -55,6 +62,9 @@ services:
         Xelbot\Telegram\Command\TelegramCommandInterface:
             tags:
                 - { name: telegram-command }
+        App\Worker\TaskExecutorInterface:
+            tags:
+                - { name: worker-task }
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
@@ -63,6 +73,12 @@ services:
         arguments:
             $dropboxKey: '%dropbox_key%'
             $dropboxSecret: '%dropbox_secret%'
+
+    App\Command\Gearman\WorkerCommand:
+        arguments:
+            $host: '%gearman_host%'
+            $port: '%gearman_port%'
+            $logger: '@monolog.logger.worker'
 
     App\EventListener\Doctrine\IgnoreTablesListener:
         tags:
@@ -98,6 +114,10 @@ services:
         tags:
             - { name: kernel.event_listener, event: App\Event\CommentEvent }
 
+    App\EventListener\Comment\UpdateCommentsListener:
+        tags:
+            - { name: kernel.event_listener, event: App\Event\UpdateCommentatorEvent }
+
     App\EventListener\PygmentsCodeUpdateListener:
         tags:
             - { name: kernel.event_listener, event: App\Event\PygmentCodeEvent }
@@ -130,12 +150,21 @@ services:
         arguments:
             $spaceLogin: '%space_login%'
             $spacePassword: '%space_password%'
+            $s3Region: '%s3_region%'
+            $s3Endpoint: '%s3_endpoint%'
+            $s3BacketName: '%s3_backet%'
+            $s3AccessKey: '%s3_access_key%'
+            $s3Secret: '%s3_secret%'
+            $adapterName: 's3'
+
+    App\Service\QueueClient:
+        arguments:
+            $host: '%gearman_host%'
+            $port: '%gearman_port%'
 
     App\Service\IpInfo\IpInfoDbClient:
         arguments:
             $key: "%ipinfo_db_key%"
-
-    App\Service\IpInfo\IpInfoClientInterface: '@App\Service\IpInfo\IpInfoDbClient'
 
     App\Service\Mailer:
         arguments:
@@ -147,10 +176,7 @@ services:
 
     App\Cron\Daily\DatabaseBackup:
         arguments:
-            - '%env(DB_HOST)%'
-            - '%env(DB_NAME)%'
-            - '%env(DB_USER)%'
-            - '%env(DB_PASSWORD)%'
+            - '%env(DATABASE_URL)%'
 
     mtt_blog.text_processor:
         alias: App\Service\TextProcessor
@@ -160,21 +186,39 @@ services:
         arguments:
             $dsn: '%push_gateway_dsn%'
 
+    App\Security\SecureCookie\Cookie:
+        arguments:
+            $hashKey: '%env(SC_HASH_KEY)%'
+            $blockKey: '%env(SC_BLOCK_KEY)%'
+
+    App\Security\WsseAuthenticator:
+        arguments:
+            $lifetime: '%wsse_token_lifetime%'
+
     App\Cron\Hourly\TelegramUpdates:
         arguments:
             $adminId: "%telegram_admin_id%"
+
+    App\Worker\Task\CheckGeoLocation:
+        arguments:
+            $logger: '@monolog.logger.worker'
+
+    App\Worker\Task\SpoolSend:
+        arguments:
+            $logger: '@monolog.logger.worker'
+
+    App\Worker\Task\TrackingActivity:
+        arguments:
+            $logger: '@monolog.logger.worker'
 
     mtt_blog.telegram_bot:
         class: Xelbot\Telegram\Robot
         arguments:
             - "%telegram_token%"
             - "%telegram_admin_id%"
+            - "%env(bool:TELEGRAM_DRY_RUN)%"
         calls:
             - [ setLogger, [ "@monolog.logger.telegram" ]]
             - [ setUpdatesManager, [ '@App\Telegram\UpdatesManager' ]]
-
-    League\Flysystem\FilesystemOperator:
-        factory: [ '@App\Service\BackUp\FlysystemFactory', createFlysystem ]
-        arguments: [ 'dropbox' ]
 
     Xelbot\Telegram\Robot: '@mtt_blog.telegram_bot'

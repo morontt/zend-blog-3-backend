@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -17,52 +18,42 @@ use App\Service\IpInfo;
 use App\Service\SystemParametersStorage;
 use DateInterval;
 use DateTime;
-use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
+use Throwable;
 
 class CommentGeoLocation implements DailyCronServiceInterface
 {
-    /**
-     * @var EntityManager
-     */
-    protected $em;
-
-    /**
-     * @var IpInfo
-     */
-    protected IpInfo $ipInfo;
-
     /**
      * @var int
      */
     protected int $countImported = 0;
 
-    /**
-     * @var SystemParametersStorage
-     */
-    private SystemParametersStorage $paramStorage;
-
-    /**
-     * @param SystemParametersStorage $paramStorage
-     * @param EntityManagerInterface $em
-     * @param IpInfo $ipInfo
-     */
-    public function __construct(EntityManagerInterface $em, IpInfo $ipInfo, SystemParametersStorage $paramStorage)
-    {
-        $this->em = $em;
-        $this->ipInfo = $ipInfo;
-        $this->paramStorage = $paramStorage;
+    public function __construct(
+        private EntityManagerInterface $em,
+        private IpInfo $ipInfo,
+        private SystemParametersStorage $paramStorage,
+    ) {
     }
 
     public function run(): void
     {
+        /** @var \App\Repository\CommentRepository */
         $commentRepo = $this->em->getRepository(Comment::class);
 
         $ips = $commentRepo->getUncheckedIps();
+        $first = true;
         foreach ($ips as $ip) {
-            $location = $this->ipInfo->getLocationByIp($ip);
-            if ($location) {
-                $commentRepo->updateLocation($location, $ip);
+            if (!$first && $this->ipInfo->isLimitedRequests()) {
+                sleep(1);
+            }
+            $first = false;
+            try {
+                $location = $this->ipInfo->getLocationByIp($ip);
+                if ($location) {
+                    $commentRepo->updateLocation($location, $ip);
+                }
+            } catch (Throwable $e) {
+                break;
             }
         }
 

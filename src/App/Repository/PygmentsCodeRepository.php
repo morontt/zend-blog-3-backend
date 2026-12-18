@@ -6,9 +6,12 @@ use App\Entity\PygmentsCode;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @method PygmentsCode|null find($id, $lockMode = null, $lockVersion = null)
+ *
+ * @extends ServiceEntityRepository<PygmentsCode>
  */
 class PygmentsCodeRepository extends ServiceEntityRepository
 {
@@ -20,13 +23,16 @@ class PygmentsCodeRepository extends ServiceEntityRepository
         parent::__construct($registry, PygmentsCode::class);
     }
 
+    /**
+     * @return Query<null, PygmentsCode>
+     */
     public function getListQuery(): Query
     {
         $qb = $this->createQueryBuilder('e');
         $qb
             ->select('e', 'l')
             ->leftJoin('e.language', 'l')
-            ->orderBy('e.id', 'DESC')
+            ->orderBy('e.id', SortDirection::Descending)
         ;
 
         return $qb->getQuery();

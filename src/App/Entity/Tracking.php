@@ -2,113 +2,103 @@
 
 namespace App\Entity;
 
+use App\Repository\TrackingRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * @ORM\Table(name="tracking")
- *
- * @ORM\Entity(repositoryClass="App\Repository\TrackingRepository")
- */
+#[ORM\Table(name: 'tracking')]
+#[ORM\Entity(repositoryClass: TrackingRepository::class)]
 class Tracking
 {
     /**
      * @var int
-     *
-     * @ORM\Id
-     *
-     * @ORM\Column(type="integer")
-     *
-     * @ORM\GeneratedValue(strategy="AUTO")
      */
-    protected $id;
+    #[ORM\Id]
+    #[ORM\Column(type: 'integer')]
+    #[ORM\GeneratedValue(strategy: 'AUTO')]
+    private $id;
 
     /**
-     * @var Post
-     *
-     * @ORM\ManyToOne(targetEntity="Post")
-     *
-     * @ORM\JoinColumn(onDelete="CASCADE")
+     * @var Post|null
      */
-    protected $post;
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
+    #[ORM\ManyToOne(targetEntity: Post::class)]
+    private $post;
 
     /**
-     * @var TrackingAgent
-     *
-     * @ORM\ManyToOne(targetEntity="TrackingAgent", inversedBy="trackings")
-     *
-     * @ORM\JoinColumn(name="user_agent_id", referencedColumnName="id", onDelete="SET NULL")
+     * @var TrackingAgent|null
      */
-    protected $trackingAgent;
+    #[ORM\JoinColumn(name: 'user_agent_id', referencedColumnName: 'id', onDelete: 'SET NULL')]
+    #[ORM\ManyToOne(targetEntity: TrackingAgent::class, inversedBy: 'trackings')]
+    private $trackingAgent;
 
     /**
-     * @var string
-     *
-     * @ORM\Column(name="ip_addr", type="string", length=15, nullable=true)
+     * @var string|null
      */
-    protected $ipAddress;
+    #[ORM\Column(name: 'ip_addr', type: 'string', length: 15, nullable: true)]
+    private $ipAddress;
 
     /**
-     * @var GeoLocation
-     *
-     * @ORM\ManyToOne(targetEntity="GeoLocation")
-     *
-     * @ORM\JoinColumn(name="ip_long", referencedColumnName="ip_long", onDelete="SET NULL")
+     * @var GeoLocation|null
      */
+    #[ORM\JoinColumn(name: 'ip_long', referencedColumnName: 'ip_long', onDelete: 'SET NULL')]
+    #[ORM\ManyToOne(targetEntity: GeoLocation::class)]
     private $geoLocation;
 
     /**
      * @var DateTime
-     *
-     * @ORM\Column(type="milliseconds_dt")
      */
-    protected $timeCreated;
+    #[ORM\Column(type: 'milliseconds_dt')]
+    private $timeCreated;
+
+    /**
+     * @var DateTime|null
+     */
+    #[ORM\Column(type: 'milliseconds_dt', nullable: true)]
+    private $eventTime;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(name="is_cdn", type="boolean", options={"default": false})
      */
-    private $cdn;
+    #[ORM\Column(name: 'is_cdn', type: 'boolean', options: ['default' => false])]
+    private $cdn = false;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(type="string", length=128, nullable=true)
      */
+    #[ORM\Column(type: 'string', length: 128, nullable: true)]
     private $requestURI;
 
     /**
      * @var int|null
-     *
-     * @ORM\Column(type="smallint", nullable=true)
      */
+    #[ORM\Column(type: 'smallint', nullable: true)]
     private $statusCode;
 
     /**
      * @var int
-     *
-     * @ORM\Column(type="integer", options={"unsigned": true, "default": 0})
      */
+    #[ORM\Column(type: 'integer', options: ['unsigned' => true, 'default' => 0])]
     private $duration = 0;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(type="string", length=8, nullable=true)
      */
+    #[ORM\Column(type: 'string', length: 8, nullable: true)]
     private $method;
+
+    /**
+     * @var bool
+     */
+    #[ORM\Column(name: 'is_js', type: 'boolean', options: ['default' => false])]
+    private $js = false;
 
     public function __construct()
     {
-        $this->cdn = false;
-
         $this->setTimeCreated(new DateTime());
     }
 
     /**
-     * Get id
-     *
      * @return int
      */
     public function getId()
@@ -116,135 +106,71 @@ class Tracking
         return $this->id;
     }
 
-    /**
-     * Set ipAddress
-     *
-     * @param string $ipAddress
-     *
-     * @return Tracking
-     */
-    public function setIpAddress($ipAddress)
+    public function setIpAddress(?string $ipAddress): self
     {
         $this->ipAddress = $ipAddress;
 
         return $this;
     }
 
-    /**
-     * Get ipAddress
-     *
-     * @return string
-     */
-    public function getIpAddress()
+    public function getIpAddress(): ?string
     {
         return $this->ipAddress;
     }
 
-    /**
-     * Set timeCreated
-     *
-     * @param DateTime $timeCreated
-     *
-     * @return Tracking
-     */
-    public function setTimeCreated(DateTime $timeCreated)
+    public function setTimeCreated(DateTime $timeCreated): self
     {
         $this->timeCreated = $timeCreated;
 
         return $this;
     }
 
-    /**
-     * Get timeCreated
-     *
-     * @return DateTime
-     */
-    public function getTimeCreated()
+    public function getTimeCreated(): DateTime
     {
         return $this->timeCreated;
     }
 
-    /**
-     * Set trackingAgent
-     *
-     * @param TrackingAgent $trackingAgent
-     *
-     * @return Tracking
-     */
-    public function setTrackingAgent(?TrackingAgent $trackingAgent = null)
+    public function setTrackingAgent(?TrackingAgent $trackingAgent = null): self
     {
         $this->trackingAgent = $trackingAgent;
 
         return $this;
     }
 
-    /**
-     * Get trackingAgent
-     *
-     * @return TrackingAgent
-     */
-    public function getTrackingAgent()
+    public function getTrackingAgent(): ?TrackingAgent
     {
         return $this->trackingAgent;
     }
 
-    /**
-     * Set post
-     *
-     * @param Post $post
-     *
-     * @return Tracking
-     */
-    public function setPost(?Post $post = null)
+    public function setPost(?Post $post = null): self
     {
         $this->post = $post;
 
         return $this;
     }
 
-    /**
-     * Get post
-     *
-     * @return Post
-     */
-    public function getPost()
+    public function getPost(): ?Post
     {
         return $this->post;
     }
 
-    /**
-     * @return bool
-     */
     public function isCdn(): bool
     {
         return $this->cdn;
     }
 
-    /**
-     * @param bool $cdn
-     *
-     * @return Tracking
-     */
-    public function setCdn(bool $cdn): Tracking
+    public function setCdn(bool $cdn): self
     {
         $this->cdn = $cdn;
 
         return $this;
     }
 
-    /**
-     * @return string|null
-     */
     public function getRequestURI(): ?string
     {
         return $this->requestURI;
     }
 
-    /**
-     * @param string|null $requestURI
-     *
-     * @return Tracking
-     */
     public function setRequestURI(?string $requestURI = null): self
     {
         $this->requestURI = $requestURI;
@@ -252,19 +178,11 @@ class Tracking
         return $this;
     }
 
-    /**
-     * @return int|null
-     */
     public function getStatusCode(): ?int
     {
         return $this->statusCode;
     }
 
-    /**
-     * @param int|null $statusCode
-     *
-     * @return Tracking
-     */
     public function setStatusCode(?int $statusCode = null): self
     {
         $this->statusCode = $statusCode;
@@ -272,21 +190,11 @@ class Tracking
         return $this;
     }
 
-    /**
-     * Get geoLocation
-     *
-     * @return GeoLocation|null
-     */
     public function getGeoLocation(): ?GeoLocation
     {
         return $this->geoLocation;
     }
 
-    /**
-     * @param GeoLocation|null $location
-     *
-     * @return $this
-     */
     public function setGeoLocation(?GeoLocation $location = null): self
     {
         $this->geoLocation = $location;
@@ -316,5 +224,29 @@ class Tracking
         $this->method = $method;
 
         return $this;
+    }
+
+    public function isJs(): bool
+    {
+        return $this->js;
+    }
+
+    public function setJs(bool $js): self
+    {
+        $this->js = $js;
+
+        return $this;
+    }
+
+    public function setEventTime(DateTime $time): self
+    {
+        $this->eventTime = $time;
+
+        return $this;
+    }
+
+    public function getEventTime(): DateTime
+    {
+        return $this->eventTime ?: $this->timeCreated;
     }
 }

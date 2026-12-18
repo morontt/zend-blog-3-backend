@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -8,87 +9,71 @@
 
 namespace App\Entity;
 
+use App\Repository\GeoLocationCityRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * @ORM\Table(uniqueConstraints={
- *
- *   @ORM\UniqueConstraint(columns={"city", "region", "country_id"})
- * })
- *
- * @ORM\Entity(repositoryClass="App\Repository\GeoLocationCityRepository")
- */
+#[ORM\Table]
+#[ORM\UniqueConstraint(columns: ['city', 'region', 'country_id'])]
+#[ORM\Entity(repositoryClass: GeoLocationCityRepository::class)]
 class GeoLocationCity
 {
     /**
      * @var int
-     *
-     * @ORM\Id
-     *
-     * @ORM\Column(type="integer")
-     *
-     * @ORM\GeneratedValue(strategy="AUTO")
      */
-    protected $id;
+    #[ORM\Id]
+    #[ORM\Column(type: 'integer')]
+    #[ORM\GeneratedValue(strategy: 'AUTO')]
+    private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(type="string", length=128)
      */
-    protected $city;
+    #[ORM\Column(type: 'string', length: 128)]
+    private $city;
 
     /**
      * @var string
-     *
-     * @ORM\Column(type="string", length=128)
      */
-    protected $region;
+    #[ORM\Column(type: 'string', length: 128)]
+    private $region;
 
     /**
      * @var float|null
-     *
-     * @ORM\Column(type="float", nullable=true)
      */
-    protected $latitude;
+    #[ORM\Column(type: 'float', nullable: true)]
+    private $latitude;
 
     /**
      * @var float|null
-     *
-     * @ORM\Column(type="float", nullable=true)
      */
-    protected $longitude;
+    #[ORM\Column(type: 'float', nullable: true)]
+    private $longitude;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(type="string", length=30, nullable=true)
      */
-    protected $zip;
+    #[ORM\Column(type: 'string', length: 30, nullable: true)]
+    private $zip;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(type="string", length=8, nullable=true)
      */
-    protected $timeZone;
+    #[ORM\Column(type: 'string', length: 8, nullable: true)]
+    private $timeZone;
 
     /**
      * @var GeoLocationCountry
-     *
-     * @ORM\ManyToOne(targetEntity="GeoLocationCountry")
-     *
-     * @ORM\JoinColumn(nullable=false, onDelete="RESTRICT")
      */
-    protected $country;
+    #[ORM\JoinColumn(nullable: false, onDelete: 'RESTRICT')]
+    #[ORM\ManyToOne(targetEntity: GeoLocationCountry::class)]
+    private $country;
 
     /**
      * @var DateTime
-     *
-     * @ORM\Column(type="milliseconds_dt")
      */
-    protected $timeCreated;
+    #[ORM\Column(type: 'milliseconds_dt')]
+    private $timeCreated;
 
     public function __construct()
     {
@@ -112,7 +97,7 @@ class GeoLocationCity
      *
      * @return GeoLocationCity
      */
-    public function setCity($city)
+    public function setCity($city): self
     {
         $this->city = $city;
 
@@ -136,7 +121,7 @@ class GeoLocationCity
      *
      * @return GeoLocationCity
      */
-    public function setRegion($region)
+    public function setRegion($region): self
     {
         $this->region = $region;
 
@@ -156,11 +141,11 @@ class GeoLocationCity
     /**
      * Set latitude
      *
-     * @param float $latitude
+     * @param float|string|null $latitude
      *
      * @return GeoLocationCity
      */
-    public function setLatitude($latitude)
+    public function setLatitude($latitude): self
     {
         $this->latitude = $latitude;
 
@@ -170,7 +155,7 @@ class GeoLocationCity
     /**
      * Get latitude
      *
-     * @return float
+     * @return float|null
      */
     public function getLatitude()
     {
@@ -180,11 +165,11 @@ class GeoLocationCity
     /**
      * Set longitude
      *
-     * @param float $longitude
+     * @param float|string|null $longitude
      *
      * @return GeoLocationCity
      */
-    public function setLongitude($longitude)
+    public function setLongitude($longitude): self
     {
         $this->longitude = $longitude;
 
@@ -194,7 +179,7 @@ class GeoLocationCity
     /**
      * Get longitude
      *
-     * @return float
+     * @return float|null
      */
     public function getLongitude()
     {
@@ -208,7 +193,7 @@ class GeoLocationCity
      *
      * @return GeoLocationCity
      */
-    public function setZip($zip)
+    public function setZip($zip): self
     {
         $this->zip = $zip;
 
@@ -232,7 +217,7 @@ class GeoLocationCity
      *
      * @return GeoLocationCity
      */
-    public function setTimeZone($timeZone)
+    public function setTimeZone($timeZone): self
     {
         $this->timeZone = $timeZone;
 
@@ -256,7 +241,7 @@ class GeoLocationCity
      *
      * @return GeoLocationCity
      */
-    public function setCountry(GeoLocationCountry $country)
+    public function setCountry(GeoLocationCountry $country): self
     {
         $this->country = $country;
 
@@ -280,7 +265,7 @@ class GeoLocationCity
      *
      * @return GeoLocationCity
      */
-    public function setTimeCreated($timeCreated)
+    public function setTimeCreated($timeCreated): self
     {
         $this->timeCreated = $timeCreated;
 

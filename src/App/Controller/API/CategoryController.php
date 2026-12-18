@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -8,32 +9,23 @@
 
 namespace App\Controller\API;
 
+use App\Command\InitCategoriesTreeCommand;
 use App\Controller\BaseController;
 use App\Entity\Category;
 use App\Form\CategoryFormType;
 use App\Repository\CategoryRepository;
 use App\Repository\ViewCategoryRepository;
+use App\Service\TaskService;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 
-/**
- * @Route("/api/categories")
- *
- * Class CategoryController
- */
+#[Route(path: '/api/categories')]
 class CategoryController extends BaseController
 {
-    /**
-     * @Route("", methods={"GET"})
-     *
-     * @param Request $request
-     * @param ViewCategoryRepository $repository
-     *
-     * @return JsonResponse
-     */
-    public function findAllAction(Request $request, ViewCategoryRepository $repository): JsonResponse
+    #[Route(path: '', methods: ['GET'])]
+    public function findAllAction(ViewCategoryRepository $repository): JsonResponse
     {
         $result = $this->getDataConverter()
             ->getCategoryArray($repository->getListQuery()->getResult());
@@ -41,13 +33,7 @@ class CategoryController extends BaseController
         return new JsonResponse($result);
     }
 
-    /**
-     * @Route("/{id}", requirements={"id": "\d+"}, methods={"GET"})
-     *
-     * @param Category $entity
-     *
-     * @return JsonResponse
-     */
+    #[Route(path: '/{id}', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function findAction(Category $entity): JsonResponse
     {
         $result = $this->getDataConverter()
@@ -56,16 +42,7 @@ class CategoryController extends BaseController
         return new JsonResponse($result);
     }
 
-    /**
-     * @Route("", methods={"POST"})
-     *
-     * @param Request $request
-     *
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     *
-     * @return JsonResponse
-     */
+    #[Route(path: '', methods: ['POST'])]
     public function createAction(Request $request): JsonResponse
     {
         $form = $this->createObjectForm('category', CategoryFormType::class);
@@ -81,21 +58,12 @@ class CategoryController extends BaseController
         return new JsonResponse($result, Response::HTTP_CREATED);
     }
 
-    /**
-     * TODO update nested-set tree
-     *
-     * @Route("/{id}", requirements={"id": "\d+"}, methods={"PUT"})
-     *
-     * @param Request $request
-     * @param Category $entity
-     *
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     *
-     * @return JsonResponse
-     */
-    public function updateAction(Request $request, Category $entity): JsonResponse
-    {
+    #[Route(path: '/{id}', requirements: ['id' => '\d+'], methods: ['PUT'])]
+    public function updateAction(
+        Request $request,
+        Category $entity,
+        TaskService $taskService,
+    ): JsonResponse {
         $form = $this->createObjectForm('category', CategoryFormType::class, true);
         $form->handleRequest($request);
 
@@ -104,37 +72,38 @@ class CategoryController extends BaseController
             return new JsonResponse($errors, Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        $result = $this->getDataConverter()->saveCategory($entity, $formData['category']);
+        $this->getDataConverter()->saveCategory($entity, $formData['category']);
+
+        $this->getEm()->clear();
+        $taskService->runCommand(InitCategoriesTreeCommand::class);
+
+        $entity = $this->getEm()->getRepository(Category::class)->find($entity->getId());
+        $result = $this->getDataConverter()->getCategory($entity);
 
         return new JsonResponse($result);
     }
 
-    /**
-     * TODO update nested-set tree
-     *
-     * @Route("/{id}", requirements={"id": "\d+"}, methods={"DELETE"})
-     *
-     * @param Category $entity
-     *
-     * @throws \Doctrine\ORM\Exception\ORMException
-     *
-     * @return JsonResponse
-     */
-    public function deleteAction(Category $entity): JsonResponse
-    {
+    #[Route(path: '/{id}', requirements: ['id' => '\d+'], methods: ['DELETE'])]
+    public function deleteAction(
+        Category $entity,
+        TaskService $taskService,
+        ViewCategoryRepository $repository,
+    ): JsonResponse {
+        $viewEntity = $repository->find($entity->getId());
+        if ($viewEntity && $viewEntity->getPostsCount() > 0) {
+            return new JsonResponse([], Response::HTTP_BAD_REQUEST);
+        }
+
         $this->getEm()->remove($entity);
         $this->getEm()->flush();
+
+        $this->getEm()->clear();
+        $taskService->runCommand(InitCategoriesTreeCommand::class);
 
         return new JsonResponse(true);
     }
 
-    /**
-     * @Route("/list", name="category_choices", options={"expose"=true}, methods={"GET"})
-     *
-     * @param CategoryRepository $repository
-     *
-     * @return JsonResponse
-     */
+    #[Route(path: '/list', name: 'category_choices', options: ['expose' => true], methods: ['GET'])]
     public function ajaxCategoryListAction(CategoryRepository $repository): JsonResponse
     {
         return new JsonResponse($repository->getNamesArray());

@@ -1,11 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\API\Transformers;
 
 use App\Entity\TelegramUser;
 
 class TelegramUserTransformer extends BaseTransformer
 {
+    /**
+     * @return array<string, mixed>
+     */
     public function transform(TelegramUser $item): array
     {
         return [

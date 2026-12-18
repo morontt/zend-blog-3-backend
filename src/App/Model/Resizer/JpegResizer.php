@@ -2,20 +2,20 @@
 
 namespace App\Model\Resizer;
 
-use App\Model\ResizerInterface;
 use Imagick;
 use ImagickException;
 
-class JpegResizer implements ResizerInterface
+class JpegResizer extends CommonResizer
 {
     use DebugAnnotation;
 
     /**
      * @throws ImagickException
      */
-    public function resize(string $filePath, string $newFilePath, int $width, int $height)
+    public function resize(string $filePath, string $newFilePath, int $width, int $height): void
     {
         $image = new Imagick($filePath);
+        $this->orientate($image);
         $image->stripImage();
 
         $image->resizeImage($width, $height, Imagick::FILTER_LANCZOS, 1);

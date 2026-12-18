@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -10,49 +13,23 @@ namespace App\Service;
 
 use App\Entity\SystemParameters;
 use App\Repository\SystemParametersRepository;
-use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\ORMException;
 
 class SystemParametersStorage
 {
     public const CIPHER = 'DES-EDE3-OFB';
 
-    /**
-     * @var SystemParametersRepository
-     */
-    protected $parametersRepo;
-
-    /**
-     * @var string
-     */
-    protected $secret;
-
-    /**
-     * @var EntityManager
-     */
-    protected $em;
-
-    /**
-     * @param EntityManagerInterface $em
-     * @param string $secret
-     */
-    public function __construct(EntityManagerInterface $em, string $secret)
-    {
-        $this->parametersRepo = $em->getRepository(SystemParameters::class);
-        $this->em = $em;
-
-        $this->secret = $secret;
+    public function __construct(
+        private EntityManagerInterface $em,
+        private SystemParametersRepository $parametersRepo,
+        private string $secret,
+    ) {
     }
 
     /**
-     * @param string $key
-     * @param string $value
-     * @param bool $encrypted
-     *
-     * @throws ORMException
+     * @throws \Doctrine\ORM\Exception\ORMException
      */
-    public function saveParameter(string $key, string $value, bool $encrypted = false)
+    public function saveParameter(string $key, string $value, bool $encrypted = false): void
     {
         $sp = $this->parametersRepo->findOneByOptionKey($key);
 
@@ -62,8 +39,11 @@ class SystemParametersStorage
             $this->em->persist($sp);
         }
 
-        $sp->setValue($encrypted ? $this->encrypt($value) : $value)
-            ->setEncrypted($encrypted);
+        $sp
+            ->setValue($encrypted ? $this->encrypt($value) : $value)
+            ->setEncrypted($encrypted)
+        ;
+
         $this->em->flush();
     }
 
@@ -90,7 +70,7 @@ class SystemParametersStorage
      */
     public function encrypt(string $value): string
     {
-        return base64_encode(openssl_encrypt($value, self::CIPHER, $this->secret, 0, $this->getVector()));
+        return base64_encode(openssl_encrypt($value, self::CIPHER, $this->secret, OPENSSL_RAW_DATA, $this->getVector()));
     }
 
     /**
@@ -100,7 +80,7 @@ class SystemParametersStorage
      */
     public function decrypt(string $value): string
     {
-        return openssl_decrypt(base64_decode($value), self::CIPHER, $this->secret, 0, $this->getVector());
+        return openssl_decrypt(base64_decode($value), self::CIPHER, $this->secret, OPENSSL_RAW_DATA, $this->getVector());
     }
 
     /**
@@ -108,6 +88,6 @@ class SystemParametersStorage
      */
     protected function getVector(): string
     {
-        return substr(sha1($this->secret), 0, openssl_cipher_iv_length(self::CIPHER));
+        return substr(hash('sha1', $this->secret, true), 0, openssl_cipher_iv_length(self::CIPHER));
     }
 }

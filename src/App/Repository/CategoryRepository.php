@@ -6,6 +6,7 @@ use App\Entity\Category;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * CategoryRepository
@@ -14,6 +15,8 @@ use Doctrine\Persistence\ManagerRegistry;
  * repository methods below.
  *
  * @method Category[] findAll()
+ *
+ * @extends ServiceEntityRepository<Category>
  */
 class CategoryRepository extends ServiceEntityRepository
 {
@@ -26,24 +29,24 @@ class CategoryRepository extends ServiceEntityRepository
     }
 
     /**
-     * @return Query
+     * @return Query<null, Category>
      */
     public function getListQuery(): Query
     {
         $qb = $this->createQueryBuilder('e');
 
-        return $qb->orderBy('e.nestedSet.leftKey', 'ASC')
+        return $qb->orderBy('e.nestedSet.leftKey', SortDirection::Ascending)
             ->getQuery();
     }
 
     /**
-     * @return array
+     * @return array<string, mixed>
      */
     public function getNamesArray(): array
     {
         $qb = $this->createQueryBuilder('c')
             ->select('c.id', 'c.name', 'c.nestedSet.depth AS depth')
-            ->orderBy('c.nestedSet.leftKey', 'ASC');
+            ->orderBy('c.nestedSet.leftKey', SortDirection::Ascending);
 
         return array_map(
             function ($el) {
@@ -129,7 +132,7 @@ class CategoryRepository extends ServiceEntityRepository
         return $key;
     }
 
-    public function save(Category $entity)
+    public function save(Category $entity): void
     {
         $new = is_null($entity->getId());
 

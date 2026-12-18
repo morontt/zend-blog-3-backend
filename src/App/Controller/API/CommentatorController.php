@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -11,26 +12,23 @@ namespace App\Controller\API;
 use App\Controller\BaseController;
 use App\Entity\Commentator;
 use App\Entity\ViewCommentator;
+use App\Event\UpdateCommentatorEvent;
 use App\Repository\CommentatorRepository;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
 
-/**
- * @Route("/api/commentators")
- *
- * Class CommentatorController
- */
+#[Route(path: '/api/commentators')]
 class CommentatorController extends BaseController
 {
     /**
-     * @Route("", methods={"GET"})
-     *
      * @param Request $request
      * @param CommentatorRepository $repository
      *
      * @return JsonResponse
      */
+    #[Route(path: '', methods: ['GET'])]
     public function findAllAction(Request $request, CommentatorRepository $repository): JsonResponse
     {
         $pagination = $this->paginate(
@@ -45,12 +43,11 @@ class CommentatorController extends BaseController
     }
 
     /**
-     * @Route("/{id}", requirements={"id": "\d+"}, methods={"GET"})
-     *
      * @param ViewCommentator $entity
      *
      * @return JsonResponse
      */
+    #[Route(path: '/{id}', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function findAction(ViewCommentator $entity): JsonResponse
     {
         $result = $this->getDataConverter()
@@ -60,17 +57,26 @@ class CommentatorController extends BaseController
     }
 
     /**
-     * @Route("/{id}", requirements={"id": "\d+"}, methods={"PUT"})
-     *
      * @param Request $request
+     * @param EventDispatcherInterface $dispatcher
      * @param Commentator $entity
      *
      * @return JsonResponse
      */
-    public function updateAction(Request $request, Commentator $entity): JsonResponse
-    {
-        $result = $this->getDataConverter()
-            ->saveCommentator($entity, $request->request->get('commentator'));
+    #[Route(path: '/{id}', requirements: ['id' => '\d+'], methods: ['PUT'])]
+    public function updateAction(
+        Request $request,
+        EventDispatcherInterface $dispatcher,
+        Commentator $entity,
+    ): JsonResponse {
+        $commentator = $this->getArrayData($request, 'commentator');
+
+        $result = $this
+            ->getDataConverter()
+            ->saveCommentator($entity, $commentator)
+        ;
+
+        $dispatcher->dispatch(new UpdateCommentatorEvent($entity));
 
         return new JsonResponse($result);
     }

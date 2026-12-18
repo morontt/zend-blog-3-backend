@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -11,7 +12,6 @@ namespace App\Command;
 use App\Entity\SystemParameters;
 use App\OAuth2\Client\DropboxProvider;
 use App\Service\SystemParametersStorage;
-use Doctrine\ORM\ORMException;
 use League\OAuth2\Client\Provider\Exception\IdentityProviderException;
 use RuntimeException;
 use Symfony\Component\Console\Command\Command;
@@ -62,7 +62,7 @@ class DropboxAuthCommand extends Command
      * @param OutputInterface $output
      *
      * @throws IdentityProviderException
-     * @throws ORMException
+     * @throws \Doctrine\ORM\Exception\ORMException
      *
      * @return int
      */
@@ -79,6 +79,7 @@ class DropboxAuthCommand extends Command
         $output->writeln('2. Click <comment>"Allow"</comment> (you might have to log in first).');
         $output->writeln("3. Copy the authorization code.\n");
 
+        /** @var \Symfony\Component\Console\Helper\QuestionHelper $dialog */
         $dialog = $this->getHelper('question');
         $question = new Question('Enter the authorization code here: ');
         $question->setValidator(function ($answer) {
@@ -107,7 +108,7 @@ class DropboxAuthCommand extends Command
     /**
      * @param string $accessToken
      *
-     * @throws ORMException
+     * @throws \Doctrine\ORM\Exception\ORMException
      */
     protected function saveAccessToken(string $accessToken): void
     {

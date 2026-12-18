@@ -69,6 +69,18 @@
           "text": "Migrate to Ember.js 5.*",
           "priority": "medium",
           "creation": 1688211065
+        },
+        {
+          "text": "Vue.js",
+          "priority": "medium",
+          "creation": 1774244606,
+          "tasks": [
+            {
+              "text": "https://coreui.io/answers/how-to-use-vue-with-rest-api/",
+              "priority": "low",
+              "creation": 1774244636
+            }
+          ]
         }
       ]
     },
@@ -101,7 +113,7 @@
     },
     {
       "text": "CI integration restart #79",
-      "priority": "verylow",
+      "priority": "low",
       "creation": 1686425284,
       "tasks": [
         {
@@ -114,6 +126,12 @@
           "priority": "medium",
           "creation": 1686551315,
           "completion": 1687344354
+        },
+        {
+          "text": "doctrine-fixtures",
+          "priority": "medium",
+          "creation": 1774375904,
+          "completion": 1774691691
         }
       ]
     },
@@ -204,11 +222,6 @@
       "completion": 1687013924
     },
     {
-      "text": "Move boilerplate code in API controllers to BaseController #69",
-      "priority": "verylow",
-      "creation": 1686425580
-    },
-    {
       "text": "Flutter Desktop for UI #68",
       "priority": "verylow",
       "creation": 1686425605,
@@ -251,6 +264,7 @@
       "text": "Select default image #65",
       "priority": "medium",
       "creation": 1686425790,
+      "completion": 1774165747,
       "tasks": [
         {
           "text": "and unselect other images",
@@ -370,6 +384,7 @@
       "text": "Category page",
       "priority": "medium",
       "creation": 1687519031,
+      "completion": 1774787952,
       "tasks": [
         {
           "text": "Work counters",
@@ -382,6 +397,12 @@
           "priority": "medium",
           "creation": 1687519084,
           "completion": 1729236430
+        },
+        {
+          "text": "If the category cannot be deleted, return 400 error",
+          "priority": "medium",
+          "creation": 1774779092,
+          "completion": 1774787941
         }
       ]
     },
@@ -427,7 +448,8 @@
     {
       "text": "Featured image not work",
       "priority": "high",
-      "creation": 1719346855
+      "creation": 1719346855,
+      "completion": 1747030143
     },
     {
       "text": "Update page views counter hourly",
@@ -485,7 +507,8 @@
         {
           "text": "Login history",
           "priority": "medium",
-          "creation": 1723139406
+          "creation": 1723139406,
+          "completion": 1773047178
         }
       ]
     },
@@ -660,6 +683,7 @@
       "text": "Upgrade symfony",
       "priority": "high",
       "creation": 1726340929,
+      "completion": 1774242074,
       "tasks": [
         {
           "text": "https://symfony.com/doc/4.x/setup.html",
@@ -705,6 +729,7 @@
           "text": "Fix security deprecations",
           "priority": "medium",
           "creation": 1731171156,
+          "completion": 1773778104,
           "tasks": [
             {
               "text": "https://github.com/lexik/LexikJWTAuthenticationBundle",
@@ -758,7 +783,7 @@
     },
     {
       "text": "Telegram",
-      "priority": "high",
+      "priority": "verylow",
       "creation": 1732225557,
       "tasks": [
         {
@@ -775,6 +800,98 @@
           "text": "raw update.json in list",
           "priority": "medium",
           "creation": 1732225671
+        }
+      ]
+    },
+    {
+      "text": "Custom images for commentators",
+      "priority": "high",
+      "creation": 1747475548,
+      "tasks": [
+        {
+          "text": "Check file if exists",
+          "priority": "medium",
+          "creation": 1747507355
+        }
+      ]
+    },
+    {
+      "text": "body element in email (by Mailpit)",
+      "priority": "medium",
+      "creation": 1773127172,
+      "completion": 1773478888
+    },
+    {
+      "text": "Send email to fake email address",
+      "priority": "medium",
+      "creation": 1773127516,
+      "completion": 1773951104
+    },
+    {
+      "text": "Convert doctrine annotations to attributes",
+      "priority": "medium",
+      "creation": 1773170324,
+      "completion": 1773173006,
+      "tasks": [
+        {
+          "text": "https://stackoverflow.com/questions/71411187/how-to-create-table-index-with-doctrine-and-php-attributes",
+          "priority": "low",
+          "creation": 1773170357
+        }
+      ]
+    },
+    {
+      "text": "Add build info to dashboard",
+      "priority": "medium",
+      "creation": 1773806494,
+      "completion": 1774188074
+    },
+    {
+      "text": "Dashboard for logs",
+      "priority": "medium",
+      "creation": 1774165353,
+      "tasks": [
+        {
+          "text": "Hide sensitive information in logs (for example IpInfoDbClient)",
+          "priority": "medium",
+          "creation": 1774858411
+        }
+      ]
+    },
+    {
+      "text": "TextProcessor",
+      "priority": "medium",
+      "creation": 1774956718,
+      "tasks": [
+        {
+          "text": "Add pipelines",
+          "priority": "medium",
+          "creation": 1774956741
+        }
+      ]
+    },
+    {
+      "text": "Single domain",
+      "priority": "low",
+      "creation": 1775039572,
+      "tasks": [
+        {
+          "text": "secure-cookie support",
+          "priority": "medium",
+          "creation": 1775039635,
+          "tasks": [
+            {
+              "text": "Remove cookie for logout",
+              "priority": "medium",
+              "creation": 1775593208,
+              "completion": 1775628688
+            },
+            {
+              "text": "Set cookie for login",
+              "priority": "medium",
+              "creation": 1775593245
+            }
+          ]
         }
       ]
     }

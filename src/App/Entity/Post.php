@@ -3,144 +3,131 @@
 namespace App\Entity;
 
 use App\Entity\Traits\ModifyEntityTrait;
+use App\Repository\PostRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\Common\Collections\Collection;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * @ORM\Table(name="posts")
- *
- * @ORM\Entity(repositoryClass="App\Repository\PostRepository")
- *
- * @ORM\HasLifecycleCallbacks()
- */
+#[ORM\Table(name: 'posts')]
+#[ORM\Index(columns: ['timestamp_sort'])]
+#[ORM\Entity(repositoryClass: PostRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Post
 {
     use ModifyEntityTrait;
 
     /**
      * @var int
-     *
-     * @ORM\Id
-     *
-     * @ORM\Column(type="integer")
-     *
-     * @ORM\GeneratedValue(strategy="AUTO")
      */
-    protected $id;
+    #[ORM\Id]
+    #[ORM\Column(type: 'integer')]
+    #[ORM\GeneratedValue(strategy: 'AUTO')]
+    private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(type="string", length=128)
      */
-    protected $title;
+    #[ORM\Column(type: 'string', length: 128)]
+    private $title;
 
     /**
      * @var string
-     *
-     * @ORM\Column(type="string", length=255, unique=true)
      */
-    protected $url;
+    #[ORM\Column(type: 'string', length: 255, unique: true)]
+    private $url;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(type="boolean")
      */
-    protected $hide = false;
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private $hide = false;
 
     /**
      * @var string
-     *
-     * @ORM\Column(type="text", name="text_post")
      */
-    protected $text;
+    #[ORM\Column(type: 'text', name: 'text_post')]
+    private $text;
 
     /**
      * @var string
-     *
-     * @ORM\Column(type="text")
      */
-    protected $preview;
+    #[ORM\Column(type: 'text')]
+    private $preview;
 
     /**
      * @var string
-     *
-     * @ORM\Column(type="text")
      */
-    protected $rawText;
+    #[ORM\Column(type: 'text')]
+    private $rawText;
 
     /**
-     * @var string
-     *
-     * @ORM\Column(type="string", length=255, nullable=true)
+     * @var string|null
      */
-    protected $description;
+    #[ORM\Column(type: 'string', length: 255, nullable: true)]
+    private $description;
 
     /**
      * @var Category
-     *
-     * @ORM\ManyToOne(targetEntity="Category", inversedBy="posts")
-     *
-     * @ORM\JoinColumn(nullable=false)
      */
-    protected $category;
+    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\ManyToOne(targetEntity: Category::class, inversedBy: 'posts')]
+    private $category;
 
     /**
-     * @var Collection
-     *
-     * @ORM\ManyToMany(targetEntity="Tag", inversedBy="posts")
-     *
-     * @ORM\JoinTable(name="relation_topictag")
+     * @var \Doctrine\Common\Collections\Collection<int, Tag>
      */
-    protected $tags;
+    #[ORM\JoinTable(name: 'relation_topictag')]
+    #[ORM\ManyToMany(targetEntity: Tag::class, inversedBy: 'posts')]
+    private $tags;
 
     /**
      * @var int
-     *
-     * @ORM\Column(type="integer")
      */
-    protected $commentsCount = 0;
+    #[ORM\Column(type: 'integer', options: ['default' => 0])]
+    private $commentsCount = 0;
 
     /**
      * @var int
-     *
-     * @ORM\Column(type="integer")
      */
-    protected $viewsCount = 0;
+    #[ORM\Column(type: 'integer', options: ['default' => 0])]
+    private $viewsCount = 0;
 
     /**
-     * @var Collection
-     *
-     * @ORM\OneToMany(targetEntity="Comment", mappedBy="post")
+     * @var \Doctrine\Common\Collections\Collection<int, Comment>
      */
-    protected $comments;
+    #[ORM\OneToMany(targetEntity: Comment::class, mappedBy: 'post')]
+    private $comments;
 
     /**
-     * @var Collection
-     *
-     * @ORM\OneToMany(targetEntity="MediaFile", mappedBy="post")
+     * @var \Doctrine\Common\Collections\Collection<int, MediaFile>|ArrayCollection
      */
-    protected $mediaFiles;
+    #[ORM\OneToMany(targetEntity: MediaFile::class, mappedBy: 'post')]
+    private $mediaFiles;
 
     /**
      * @var DateTime
-     *
-     * @ORM\Column(type="datetime", options={
-     *   "default": "CURRENT_TIMESTAMP",
-     *   "comment": "updated if article content changes"})
      */
+    #[ORM\Column(type: 'datetime', options: ['default' => 'CURRENT_TIMESTAMP', 'comment' => 'updated if article content changes'])]
     private $updatedAt;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(type="boolean", options={"default": false})
      */
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private $disableComments = false;
+
+    /**
+     * @var DateTime|null
+     */
+    #[ORM\Column(type: 'milliseconds_dt', nullable: true)]
+    private $forceCreatedAt;
+
+    /**
+     * @var int|null
+     */
+    #[ORM\Column(type: 'integer', nullable: true, options: ['unsigned' => true])]
+    private $timestampSort;
 
     public function __construct()
     {
@@ -152,10 +139,20 @@ class Post
         $this->updatedAt = new DateTime();
     }
 
+    #[ORM\PrePersist]
+    public function recalculateSortField(): void
+    {
+        $dt = $this->forceCreatedAt ?? $this->timeCreated;
+        $this->timestampSort = $dt->getTimestamp();
+    }
+
+    public function hashedId(): int
+    {
+        return ($this->id << 7) + (crc32($this->url) & 0b1111111);
+    }
+
     /**
-     * Get id
-     *
-     * @return int
+     * @return int|null
      */
     public function getId()
     {
@@ -163,13 +160,11 @@ class Post
     }
 
     /**
-     * Set title
-     *
      * @param string $title
      *
      * @return Post
      */
-    public function setTitle($title)
+    public function setTitle($title): self
     {
         $this->title = $title;
 
@@ -177,8 +172,6 @@ class Post
     }
 
     /**
-     * Get title
-     *
      * @return string
      */
     public function getTitle()
@@ -187,13 +180,11 @@ class Post
     }
 
     /**
-     * Set url
-     *
      * @param string $url
      *
      * @return Post
      */
-    public function setUrl($url)
+    public function setUrl($url): self
     {
         $this->url = $url;
 
@@ -201,8 +192,6 @@ class Post
     }
 
     /**
-     * Get url
-     *
      * @return string
      */
     public function getUrl()
@@ -211,13 +200,11 @@ class Post
     }
 
     /**
-     * Set hide
-     *
      * @param bool $hide
      *
      * @return Post
      */
-    public function setHide($hide)
+    public function setHide($hide): self
     {
         $this->hide = $hide;
 
@@ -225,8 +212,6 @@ class Post
     }
 
     /**
-     * Get hide
-     *
      * @return bool
      */
     public function isHide()
@@ -235,13 +220,11 @@ class Post
     }
 
     /**
-     * Set text
-     *
      * @param string $text
      *
      * @return Post
      */
-    public function setText($text)
+    public function setText($text): self
     {
         $this->text = $text;
 
@@ -249,8 +232,6 @@ class Post
     }
 
     /**
-     * Get text
-     *
      * @return string
      */
     public function getText()
@@ -259,37 +240,28 @@ class Post
     }
 
     /**
-     * Set description
-     *
      * @param string $description
      *
      * @return Post
      */
-    public function setDescription($description)
+    public function setDescription(?string $description): self
     {
         $this->description = $description;
 
         return $this;
     }
 
-    /**
-     * Get description
-     *
-     * @return string
-     */
-    public function getDescription()
+    public function getDescription(): ?string
     {
         return $this->description;
     }
 
     /**
-     * Set category
-     *
      * @param Category $category
      *
      * @return Post
      */
-    public function setCategory(?Category $category = null)
+    public function setCategory(?Category $category = null): self
     {
         $this->category = $category;
 
@@ -297,8 +269,6 @@ class Post
     }
 
     /**
-     * Get category
-     *
      * @return Category
      */
     public function getCategory()
@@ -307,13 +277,11 @@ class Post
     }
 
     /**
-     * Add tag
-     *
      * @param Tag $tag
      *
      * @return Post
      */
-    public function addTag(Tag $tag)
+    public function addTag(Tag $tag): self
     {
         if (!$this->tags->contains($tag)) {
             $this->tags->add($tag);
@@ -323,19 +291,15 @@ class Post
     }
 
     /**
-     * Remove tag
-     *
      * @param Tag $tag
      */
-    public function removeTag(Tag $tag)
+    public function removeTag(Tag $tag): void
     {
         $this->tags->removeElement($tag);
     }
 
     /**
-     * Get tags
-     *
-     * @return Collection
+     * @return \Doctrine\Common\Collections\Collection<int, Tag>
      */
     public function getTags()
     {
@@ -343,13 +307,11 @@ class Post
     }
 
     /**
-     * Add comments
-     *
      * @param Comment $comments
      *
      * @return Post
      */
-    public function addComment(Comment $comments)
+    public function addComment(Comment $comments): self
     {
         $this->comments[] = $comments;
 
@@ -357,19 +319,15 @@ class Post
     }
 
     /**
-     * Remove comments
-     *
      * @param Comment $comments
      */
-    public function removeComment(Comment $comments)
+    public function removeComment(Comment $comments): void
     {
         $this->comments->removeElement($comments);
     }
 
     /**
-     * Get comments
-     *
-     * @return Collection
+     * @return \Doctrine\Common\Collections\Collection<int, Comment>
      */
     public function getComments()
     {
@@ -377,13 +335,11 @@ class Post
     }
 
     /**
-     * Add mediaFile
-     *
      * @param MediaFile $mediaFile
      *
      * @return Post
      */
-    public function addMediaFile(MediaFile $mediaFile)
+    public function addMediaFile(MediaFile $mediaFile): self
     {
         $this->mediaFiles[] = $mediaFile;
 
@@ -391,19 +347,15 @@ class Post
     }
 
     /**
-     * Remove mediaFile
-     *
      * @param MediaFile $mediaFile
      */
-    public function removeMediaFile(MediaFile $mediaFile)
+    public function removeMediaFile(MediaFile $mediaFile): void
     {
         $this->mediaFiles->removeElement($mediaFile);
     }
 
     /**
-     * Get mediaFiles
-     *
-     * @return Collection
+     * @return \Doctrine\Common\Collections\Collection<int, MediaFile>
      */
     public function getMediaFiles()
     {
@@ -412,7 +364,7 @@ class Post
 
     public function getDefaultImage(): ?MediaFile
     {
-        $criteria = Criteria::create()
+        $criteria = Criteria::create(true)
             ->andWhere(Criteria::expr()->eq('defaultImage', true))
         ;
 
@@ -420,13 +372,11 @@ class Post
     }
 
     /**
-     * Set rawText
-     *
      * @param string $rawText
      *
      * @return Post
      */
-    public function setRawText($rawText)
+    public function setRawText($rawText): self
     {
         $this->rawText = $rawText;
 
@@ -434,8 +384,6 @@ class Post
     }
 
     /**
-     * Get rawText
-     *
      * @return string
      */
     public function getRawText()
@@ -444,13 +392,11 @@ class Post
     }
 
     /**
-     * Set commentsCount
-     *
      * @param int $commentsCount
      *
      * @return Post
      */
-    public function setCommentsCount($commentsCount)
+    public function setCommentsCount($commentsCount): self
     {
         $this->commentsCount = $commentsCount;
 
@@ -458,8 +404,6 @@ class Post
     }
 
     /**
-     * Get commentsCount
-     *
      * @return int
      */
     public function getCommentsCount()
@@ -468,13 +412,11 @@ class Post
     }
 
     /**
-     * Set viewsCount
-     *
      * @param int $viewsCount
      *
      * @return Post
      */
-    public function setViewsCount($viewsCount)
+    public function setViewsCount($viewsCount): self
     {
         $this->viewsCount = $viewsCount;
 
@@ -482,8 +424,6 @@ class Post
     }
 
     /**
-     * Get viewsCount
-     *
      * @return int
      */
     public function getViewsCount()
@@ -504,7 +444,7 @@ class Post
      *
      * @return Post
      */
-    public function setPreview($preview): Post
+    public function setPreview($preview): self
     {
         $this->preview = $preview;
 
@@ -549,5 +489,22 @@ class Post
         $this->disableComments = $disableComments;
 
         return $this;
+    }
+
+    public function getForceCreatedAt(): ?DateTime
+    {
+        return $this->forceCreatedAt;
+    }
+
+    public function setForceCreatedAt(?DateTime $forceCreatedAt = null): self
+    {
+        $this->forceCreatedAt = $forceCreatedAt;
+
+        return $this;
+    }
+
+    public function getVirtualCreated(): DateTime
+    {
+        return $this->forceCreatedAt ?? $this->timeCreated;
     }
 }

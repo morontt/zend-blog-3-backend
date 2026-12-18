@@ -5,7 +5,6 @@ security:
             iterations: 3600
             encode_as_base64: false
 
-    # https://symfony.com/doc/current/security.html#where-do-users-come-from-user-providers
     providers:
         user_db:
             entity:
@@ -17,32 +16,27 @@ security:
             pattern: ^/(_(profiler|wdt)|css|images|js)/
             security: false
 
-        login_firewall:
-            pattern: ^/login$
-            anonymous: ~
-
         default:
             pattern: ^/
-            anonymous: ~
             form_login:
                 provider: user_db
-                login_path: /login
-                check_path: /login_check
+                login_path: app_login
+                check_path: login_check
+                enable_csrf: true
             logout:
-                path: /logout
-                target: /login
-            wsse:
-                lifetime: "%wsse_token_lifetime%"
-
-            # activate different ways to authenticate
-            # https://symfony.com/doc/current/security.html#firewalls-authentication
+                path: logout
+                target: app_login
+            custom_authenticators:
+                - App\Security\WsseAuthenticator
+                - App\Security\SecureCookieAuthenticator
 
     role_hierarchy:
         ROLE_ADMIN: ROLE_USER
 
     access_control:
-        - { path: ^/login, roles: IS_AUTHENTICATED_ANONYMOUSLY, requires_channel: https }
-        - { path: ^/telegram, roles: IS_AUTHENTICATED_ANONYMOUSLY, requires_channel: https }
-        - { path: ^/webhook, roles: IS_AUTHENTICATED_ANONYMOUSLY, requires_channel: https }
-        - { path: ^/preview, roles: ROLE_USER, requires_channel: https }
-        - { path: ^/, roles: ROLE_ADMIN, requires_channel: https }
+        - { path: ^/admin/login, roles: PUBLIC_ACCESS, requires_channel: https }
+        - { path: ^/telegram, roles: PUBLIC_ACCESS, requires_channel: https }
+        - { path: ^/webhook, roles: PUBLIC_ACCESS, requires_channel: https }
+        - { path: ^/api, roles: ROLE_ADMIN, requires_channel: https }
+        - { path: ^/admin/preview, roles: ROLE_USER, requires_channel: https }
+        - { path: ^/admin, roles: ROLE_ADMIN, requires_channel: https }

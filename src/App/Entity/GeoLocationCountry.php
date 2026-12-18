@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -8,51 +9,43 @@
 
 namespace App\Entity;
 
+use App\Repository\GeoLocationCountryRepository;
 use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * @ORM\Table()
- *
- * @ORM\Entity(repositoryClass="App\Repository\GeoLocationCountryRepository")
- */
+#[ORM\Table]
+#[ORM\Entity(repositoryClass: GeoLocationCountryRepository::class)]
 class GeoLocationCountry
 {
     /**
      * @var int
-     *
-     * @ORM\Id
-     *
-     * @ORM\Column(type="integer")
-     *
-     * @ORM\GeneratedValue(strategy="AUTO")
      */
-    protected $id;
+    #[ORM\Id]
+    #[ORM\Column(type: 'integer')]
+    #[ORM\GeneratedValue(strategy: 'AUTO')]
+    private $id;
 
     /**
      * Two-character country code based on ISO 3166.
      *
      * @var string
-     *
-     * @ORM\Column(name="country_code", type="string", length=2, unique=true)
      */
-    protected $code;
+    #[ORM\Column(name: 'country_code', type: 'string', length: 2, unique: true)]
+    private $code;
 
     /**
      * Country name based on ISO 3166.
      *
      * @var string
-     *
-     * @ORM\Column(name="country_name", type="string", length=64)
      */
-    protected $name;
+    #[ORM\Column(name: 'country_name', type: 'string', length: 64)]
+    private $name;
 
     /**
      * @var DateTime
-     *
-     * @ORM\Column(type="milliseconds_dt")
      */
-    protected $timeCreated;
+    #[ORM\Column(type: 'milliseconds_dt')]
+    private $timeCreated;
 
     public function __construct()
     {
@@ -76,7 +69,7 @@ class GeoLocationCountry
      *
      * @return GeoLocationCountry
      */
-    public function setCode($code)
+    public function setCode($code): self
     {
         $this->code = $code;
 
@@ -100,7 +93,7 @@ class GeoLocationCountry
      *
      * @return GeoLocationCountry
      */
-    public function setName($name)
+    public function setName($name): self
     {
         $this->name = $name;
 
@@ -124,7 +117,7 @@ class GeoLocationCountry
      *
      * @return GeoLocationCountry
      */
-    public function setTimeCreated($timeCreated)
+    public function setTimeCreated($timeCreated): self
     {
         $this->timeCreated = $timeCreated;
 

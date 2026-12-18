@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -16,6 +17,7 @@ use App\Model\Resizer\JpegResizer;
 use App\Model\Resizer\PngResizer;
 use App\Model\Resizer\WebpResizer;
 use App\Service\ImageManager;
+use BadMethodCallException;
 use DateTime;
 use Imagick;
 use ImagickException;
@@ -37,7 +39,7 @@ use RuntimeException;
 class Image
 {
     /**
-     * @var array
+     * @var array<string, array<string, int>>
      */
     protected $sizes = [
         'admin_list' => [
@@ -73,7 +75,7 @@ class Image
     /**
      * @param string|null $format
      *
-     * @return array
+     * @return list<array<string, mixed>>
      */
     public function getSrcSetData(?string $format = null): array
     {
@@ -102,7 +104,7 @@ class Image
             if ($format) {
                 $ext = pathinfo($this->media->getPath(), PATHINFO_EXTENSION);
                 $resizer = $this->getResizer($this->media->getPath(), $format);
-                if ($ext !== $format && method_exists($resizer, 'convert')) {
+                if ($ext !== $format && $resizer instanceof ImageConverterInterface) {
                     $newPath = $resizer->convert($this->media->getPath(), ImageManager::getUploadsDir());
                     $data[] = [
                         'width' => $width,
@@ -126,11 +128,10 @@ class Image
         }, $data);
 
         usort($data, function ($a, $b) {
-            if ($a['width'] === $b['width']) {
-                return 0;
-            }
+            $bw = $b['width'] ?? 0;
+            $aw = $a['width'] ?? 0;
 
-            return ($a['width'] < $b['width']) ? 1 : -1;
+            return $bw <=> $aw;
         });
 
         return $data;
@@ -144,8 +145,15 @@ class Image
      */
     public function getPreview(string $size, ?string $format = null): ?string
     {
-        $newPath = $this->getPathBySize($this->media->getPath(), $size, $format);
-        $fsPath = ImageManager::getUploadsDir() . '/' . $this->media->getPath();
+        if ($this->media->isImage()) {
+            $mediaPath = $this->media->getPath();
+            $fsPath = ImageManager::getUploadsDir() . '/' . $mediaPath;
+        } else {
+            $mediaPath = 'not_image.png';
+            $fsPath = APP_WEB_DIR . '/img/' . $mediaPath;
+        }
+
+        $newPath = $this->getPathBySize($mediaPath, $size, $format);
         $fsNewPath = ImageManager::getUploadsDir() . '/' . $newPath;
 
         if (!file_exists($fsNewPath) && file_exists($fsPath) && is_file($fsPath)) {
@@ -194,34 +202,52 @@ class Image
         return $dirNamePrefix . $res;
     }
 
+    /**
+     * @throws ImagickException
+     */
     public function getImageGeometry(): ImageGeometry
     {
         $fsPath = ImageManager::getUploadsDir() . '/' . $this->media->getPath();
         $obj = new ImageGeometry();
 
-        try {
-            $image = new Imagick($fsPath);
-            $geometry = $image->getImageGeometry();
-            $image->clear();
+        $image = new Imagick($fsPath);
+        $geometry = $image->getImageGeometry();
+        $orientation = $image->getImageOrientation();
+        $image->clear();
 
+        if (in_array(
+            $orientation,
+            [
+                Imagick::ORIENTATION_LEFTTOP,
+                Imagick::ORIENTATION_RIGHTTOP,
+                Imagick::ORIENTATION_RIGHTBOTTOM,
+                Imagick::ORIENTATION_LEFTBOTTOM,
+            ],
+            true
+        )) {
+            $obj->width = $geometry['height'];
+            $obj->height = $geometry['width'];
+        } else {
             $obj->width = $geometry['width'];
             $obj->height = $geometry['height'];
-        } catch (ImagickException $e) {
-            // TODO add error to logger
         }
 
         return $obj;
     }
 
     /**
-     * @param $method
-     * @param $arguments
+     * @param string $method
+     * @param array<int, mixed> $arguments
      *
      * @return mixed
      */
     public function __call($method, $arguments)
     {
-        return call_user_func_array([$this->media, $method], $arguments);
+        if (method_exists($this->media, $method)) {
+            return call_user_func_array([$this->media, $method], $arguments);
+        }
+
+        throw new BadMethodCallException(sprintf('Undefined method: %s', $method));
     }
 
     private function getResizer(string $fsPath, ?string $format = null): ResizerInterface

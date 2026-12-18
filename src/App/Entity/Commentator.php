@@ -2,101 +2,88 @@
 
 namespace App\Entity;
 
+use App\Entity\Interfaces\EmailCheckInterface;
 use App\Entity\Traits\Gravatar;
 use App\Entity\Traits\ModifyEntityTrait;
+use App\Repository\CommentatorRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * @ORM\Table(name="commentators", uniqueConstraints={
- *
- *   @ORM\UniqueConstraint(columns={"name", "mail", "website"})
- * })
- *
- * @ORM\Entity(repositoryClass="App\Repository\CommentatorRepository")
- *
- * @ORM\HasLifecycleCallbacks()
- */
-class Commentator implements CommentatorInterface
+#[ORM\Table(name: 'commentators')]
+#[ORM\UniqueConstraint(columns: ['name', 'mail', 'website'])]
+#[ORM\Entity(repositoryClass: CommentatorRepository::class)]
+#[ORM\HasLifecycleCallbacks]
+class Commentator implements CommentatorInterface, EmailCheckInterface
 {
     use Gravatar;
     use ModifyEntityTrait;
 
     /**
      * @var int
-     *
-     * @ORM\Id
-     *
-     * @ORM\Column(type="integer")
-     *
-     * @ORM\GeneratedValue(strategy="AUTO")
      */
+    #[ORM\Id]
+    #[ORM\Column(type: 'integer')]
+    #[ORM\GeneratedValue(strategy: 'AUTO')]
     private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(type="string", length=80)
      */
+    #[ORM\Column(type: 'string', length: 80)]
     private $name;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="mail", type="string", length=80, nullable=true)
      */
+    #[ORM\Column(name: 'mail', type: 'string', length: 80, nullable: true)]
     private $email;
 
     /**
      * @var bool|null
-     *
-     * @ORM\Column(type="boolean", nullable=true)
      */
+    #[ORM\Column(type: 'boolean', nullable: true)]
     private $fakeEmail;
 
     /**
      * @var DateTime|null
-     *
-     * @ORM\Column(type="datetime", nullable=true)
      */
+    #[ORM\Column(type: 'datetime', nullable: true)]
     private $emailCheck;
 
     /**
-     * @var string
-     *
-     * @ORM\Column(type="string", length=160, nullable=true)
+     * @var string|null
      */
+    #[ORM\Column(type: 'string', length: 160, nullable: true)]
     private $website;
 
     /**
-     * @var Collection
-     *
-     * @ORM\OneToMany(targetEntity="Comment", mappedBy="commentator")
+     * @var Collection<int, Comment>
      */
+    #[ORM\OneToMany(targetEntity: Comment::class, mappedBy: 'commentator')]
     private $comments;
 
     /**
      * @var int
-     *
-     * @ORM\Column(type="smallint", options={"default": 1, "comment":"1: male, 2: female"})
      */
+    #[ORM\Column(type: 'smallint', options: ['default' => User::MALE, 'comment' => '1: male, 2: female'])]
     private $gender = User::MALE;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(type="boolean", options={"default": false})
      */
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private $rottenLink = false;
 
     /**
      * @var DateTime|null
-     *
-     * @ORM\Column(type="datetime", nullable=true)
      */
+    #[ORM\Column(type: 'datetime', nullable: true)]
     private $rottenCheck;
+
+    #[ORM\Column(type: 'smallint', options: ['default' => 0, 'unsigned' => true])]
+    private int $avatarVariant = 0;
 
     public function __construct()
     {
@@ -128,7 +115,7 @@ class Commentator implements CommentatorInterface
      *
      * @return Commentator
      */
-    public function setName($name)
+    public function setName($name): self
     {
         $this->name = $name;
 
@@ -152,7 +139,7 @@ class Commentator implements CommentatorInterface
      *
      * @return Commentator
      */
-    public function setEmail($email)
+    public function setEmail($email): self
     {
         $this->email = $email;
 
@@ -172,11 +159,11 @@ class Commentator implements CommentatorInterface
     /**
      * Set website
      *
-     * @param string $website
+     * @param string|null $website
      *
      * @return Commentator
      */
-    public function setWebsite($website)
+    public function setWebsite($website): self
     {
         $this->website = $website;
 
@@ -200,7 +187,7 @@ class Commentator implements CommentatorInterface
      *
      * @return Commentator
      */
-    public function addComment(Comment $comments)
+    public function addComment(Comment $comments): self
     {
         $this->comments[] = $comments;
 
@@ -212,7 +199,7 @@ class Commentator implements CommentatorInterface
      *
      * @param Comment $comments
      */
-    public function removeComment(Comment $comments)
+    public function removeComment(Comment $comments): void
     {
         $this->comments->removeElement($comments);
     }
@@ -220,7 +207,7 @@ class Commentator implements CommentatorInterface
     /**
      * Get comments
      *
-     * @return Collection
+     * @return Collection<int, Comment>
      */
     public function getComments()
     {
@@ -255,12 +242,7 @@ class Commentator implements CommentatorInterface
         return $this->fakeEmail;
     }
 
-    /**
-     * @param bool|null $fakeEmail
-     *
-     * @return Commentator
-     */
-    public function setFakeEmail(?bool $fakeEmail): self
+    public function setFakeEmail(?bool $fakeEmail): static
     {
         $this->fakeEmail = $fakeEmail;
 
@@ -275,12 +257,7 @@ class Commentator implements CommentatorInterface
         return $this->emailCheck;
     }
 
-    /**
-     * @param DateTime|null $emailCheck
-     *
-     * @return Commentator
-     */
-    public function setEmailCheck(?DateTime $emailCheck): self
+    public function setEmailCheck(?DateTime $emailCheck): static
     {
         $this->emailCheck = $emailCheck;
 
@@ -323,6 +300,18 @@ class Commentator implements CommentatorInterface
     public function setRottenCheck(?DateTime $rottenCheck): self
     {
         $this->rottenCheck = $rottenCheck;
+
+        return $this;
+    }
+
+    public function getAvatarVariant(): int
+    {
+        return $this->avatarVariant;
+    }
+
+    public function setAvatarVariant(int $avatarVariant): self
+    {
+        $this->avatarVariant = $avatarVariant;
 
         return $this;
     }

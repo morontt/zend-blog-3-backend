@@ -6,11 +6,14 @@ use App\Entity\MediaFile;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * MediaFileRepository
  *
  * @method MediaFile|null find($id, $lockMode = null, $lockVersion = null)
+ *
+ * @extends ServiceEntityRepository<MediaFile>
  */
 class MediaFileRepository extends ServiceEntityRepository
 {
@@ -23,7 +26,7 @@ class MediaFileRepository extends ServiceEntityRepository
     }
 
     /**
-     * @return Query
+     * @return Query<null, MediaFile>
      */
     public function getListQuery(): Query
     {
@@ -32,7 +35,7 @@ class MediaFileRepository extends ServiceEntityRepository
             ->select('e', 'p', 't')
             ->leftJoin('e.post', 'p')
             ->leftJoin('p.tags', 't')
-            ->orderBy('e.id', 'DESC')
+            ->orderBy('e.id', SortDirection::Descending)
         ;
 
         return $qb->getQuery();

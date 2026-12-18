@@ -4,119 +4,106 @@ namespace App\Entity;
 
 use App\Entity\Embedded\NestedSet;
 use App\Entity\Traits\ModifyEntityTrait;
+use App\Repository\CommentRepository;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * @ORM\Table(name="comments", indexes={
- *
- *   @ORM\Index(name="left_key_idx", columns={"tree_left_key"}),
- *   @ORM\Index(name="right_key_idx", columns={"tree_right_key"})
- * })
- *
- * @ORM\Entity(repositoryClass="App\Repository\CommentRepository")
- *
- * @ORM\HasLifecycleCallbacks()
- */
+#[ORM\Table(name: 'comments')]
+#[ORM\Index(name: 'left_key_idx', columns: ['tree_left_key'])]
+#[ORM\Index(name: 'right_key_idx', columns: ['tree_right_key'])]
+#[ORM\Entity(repositoryClass: CommentRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Comment implements CommentInterface
 {
     use ModifyEntityTrait;
 
     /**
      * @var int
-     *
-     * @ORM\Id
-     *
-     * @ORM\Column(type="integer")
-     *
-     * @ORM\GeneratedValue(strategy="AUTO")
      */
-    protected $id;
+    #[ORM\Id]
+    #[ORM\Column(type: 'integer')]
+    #[ORM\GeneratedValue(strategy: 'AUTO')]
+    private $id;
 
     /**
-     * @var Collection
-     *
-     * @ORM\OneToMany(targetEntity="Comment", mappedBy="parent")
+     * @var Collection<int, Comment>
      **/
-    protected $children;
+    #[ORM\OneToMany(targetEntity: Comment::class, mappedBy: 'parent')]
+    private $children;
 
     /**
-     * @ORM\ManyToOne(targetEntity="Comment", inversedBy="children")
+     * @var Comment|null
      *
-     * @ORM\JoinColumn(onDelete="SET NULL")
+     *
      **/
-    protected $parent;
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    #[ORM\ManyToOne(targetEntity: Comment::class, inversedBy: 'children')]
+    private $parent;
 
     /**
      * @var Post
-     *
-     * @ORM\ManyToOne(targetEntity="Post", inversedBy="comments")
-     *
-     * @ORM\JoinColumn(nullable=false)
      */
-    protected $post;
+    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\ManyToOne(targetEntity: Post::class, inversedBy: 'comments')]
+    private $post;
 
     /**
-     * @var Commentator
-     *
-     * @ORM\ManyToOne(targetEntity="Commentator", inversedBy="comments")
+     * @var Commentator|null
      */
-    protected $commentator;
+    #[ORM\ManyToOne(targetEntity: Commentator::class, inversedBy: 'comments')]
+    private $commentator;
 
     /**
-     * @var User
-     *
-     * @ORM\ManyToOne(targetEntity="App\Entity\User", inversedBy="comments")
+     * @var User|null
      */
-    protected $user;
+    #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'comments')]
+    private $user;
 
     /**
      * @var string
-     *
-     * @ORM\Column(type="text")
      */
-    protected $text;
+    #[ORM\Column(type: 'text')]
+    private $text;
 
     /**
      * @var bool
-     *
-     * @ORM\Column(type="boolean", options={"default": false})
      */
-    protected $deleted = false;
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private $deleted = false;
 
     /**
-     * @var TrackingAgent
-     *
-     * @ORM\ManyToOne(targetEntity="TrackingAgent")
-     *
-     * @ORM\JoinColumn(name="user_agent_id", referencedColumnName="id", onDelete="SET NULL")
+     * @var TrackingAgent|null
      */
-    protected $trackingAgent;
+    #[ORM\JoinColumn(name: 'user_agent_id', referencedColumnName: 'id', onDelete: 'SET NULL')]
+    #[ORM\ManyToOne(targetEntity: TrackingAgent::class)]
+    private $trackingAgent;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(name="ip_addr", type="string", length=15, nullable=true)
      */
-    protected $ipAddress;
+    #[ORM\Column(name: 'ip_addr', type: 'string', length: 15, nullable: true)]
+    private $ipAddress;
 
     /**
-     * @var GeoLocation
-     *
-     * @ORM\ManyToOne(targetEntity="GeoLocation")
-     *
-     * @ORM\JoinColumn(name="ip_long", referencedColumnName="ip_long", onDelete="SET NULL")
+     * @var GeoLocation|null
      */
+    #[ORM\JoinColumn(name: 'ip_long', referencedColumnName: 'ip_long', onDelete: 'SET NULL')]
+    #[ORM\ManyToOne(targetEntity: GeoLocation::class)]
     private $geoLocation;
 
     /**
      * @var NestedSet
-     *
-     * @ORM\Embedded(class="App\Entity\Embedded\NestedSet", columnPrefix = "tree_")
      */
+    #[ORM\Embedded(class: NestedSet::class, columnPrefix: 'tree_')]
     private $nestedSet;
+
+    /**
+     * @var DateTime|null
+     */
+    #[ORM\Column(type: 'milliseconds_dt', nullable: true)]
+    private $forceCreatedAt;
 
     public function __construct()
     {
@@ -157,7 +144,7 @@ class Comment implements CommentInterface
      *
      * @return Comment
      */
-    public function addChild(self $children)
+    public function addChild(self $children): self
     {
         $this->children[] = $children;
 
@@ -169,7 +156,7 @@ class Comment implements CommentInterface
      *
      * @param Comment $children
      */
-    public function removeChild(self $children)
+    public function removeChild(self $children): void
     {
         $this->children->removeElement($children);
     }
@@ -177,7 +164,7 @@ class Comment implements CommentInterface
     /**
      * Get children
      *
-     * @return Collection
+     * @return Collection<int, Comment>
      */
     public function getChildren()
     {
@@ -191,7 +178,7 @@ class Comment implements CommentInterface
      *
      * @return Comment
      */
-    public function setParent(?self $parent = null)
+    public function setParent(?self $parent = null): self
     {
         $this->parent = $parent;
 
@@ -215,7 +202,7 @@ class Comment implements CommentInterface
      *
      * @return Comment
      */
-    public function setCommentator(?Commentator $commentator = null)
+    public function setCommentator(?Commentator $commentator = null): self
     {
         $this->commentator = $commentator;
 
@@ -239,7 +226,7 @@ class Comment implements CommentInterface
      *
      * @return Comment
      */
-    public function setUser(?User $user = null)
+    public function setUser(?User $user = null): self
     {
         $this->user = $user;
 
@@ -263,7 +250,7 @@ class Comment implements CommentInterface
      *
      * @return Comment
      */
-    public function setText($text)
+    public function setText($text): self
     {
         $this->text = $text;
 
@@ -287,7 +274,7 @@ class Comment implements CommentInterface
      *
      * @return Comment
      */
-    public function setDeleted($deleted)
+    public function setDeleted($deleted): self
     {
         $this->deleted = $deleted;
 
@@ -304,50 +291,26 @@ class Comment implements CommentInterface
         return $this->deleted;
     }
 
-    /**
-     * Set ipAddress
-     *
-     * @param string|null $ipAddress
-     *
-     * @return Comment
-     */
-    public function setIpAddress($ipAddress)
+    public function setIpAddress(?string $ipAddress): self
     {
         $this->ipAddress = $ipAddress;
 
         return $this;
     }
 
-    /**
-     * Get ipAddress
-     *
-     * @return string|null
-     */
-    public function getIpAddress()
+    public function getIpAddress(): ?string
     {
         return $this->ipAddress;
     }
 
-    /**
-     * Set post
-     *
-     * @param Post $post
-     *
-     * @return Comment
-     */
-    public function setPost(?Post $post = null)
+    public function setPost(Post $post): self
     {
         $this->post = $post;
 
         return $this;
     }
 
-    /**
-     * Get post
-     *
-     * @return Post
-     */
-    public function getPost()
+    public function getPost(): Post
     {
         return $this->post;
     }
@@ -359,7 +322,7 @@ class Comment implements CommentInterface
      *
      * @return Comment
      */
-    public function setTrackingAgent(?TrackingAgent $trackingAgent = null)
+    public function setTrackingAgent(?TrackingAgent $trackingAgent = null): self
     {
         $this->trackingAgent = $trackingAgent;
 
@@ -371,7 +334,7 @@ class Comment implements CommentInterface
      *
      * @return TrackingAgent
      */
-    public function getTrackingAgent()
+    public function getTrackingAgent(): ?TrackingAgent
     {
         return $this->trackingAgent;
     }
@@ -414,6 +377,18 @@ class Comment implements CommentInterface
     public function setNestedSet(NestedSet $nestedSet): self
     {
         $this->nestedSet = $nestedSet;
+
+        return $this;
+    }
+
+    public function getForceCreatedAt(): ?DateTime
+    {
+        return $this->forceCreatedAt;
+    }
+
+    public function setForceCreatedAt(?DateTime $forceCreatedAt = null): self
+    {
+        $this->forceCreatedAt = $forceCreatedAt;
 
         return $this;
     }

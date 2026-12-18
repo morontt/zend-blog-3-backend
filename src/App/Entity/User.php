@@ -2,34 +2,26 @@
 
 namespace App\Entity;
 
+use App\Entity\Interfaces\EmailCheckInterface;
+use App\Repository\UserRepository;
 use App\Utils\HashId;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Exception;
 use RuntimeException;
-use Serializable;
 use Symfony\Bridge\Doctrine\Validator\Constraints as DoctrineAssert;
 use Symfony\Component\Security\Core\User\LegacyPasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
-/**
- * @ORM\Table(name="users")
- *
- * @ORM\Entity(repositoryClass="App\Repository\UserRepository")
- *
- * @DoctrineAssert\UniqueEntity(
- *   fields={"username"},
- *   message="This username is already used"
- * )
- * @DoctrineAssert\UniqueEntity(
- *   fields={"email"},
- *   message="This email is already used"
- * )
- */
-class User implements UserInterface, LegacyPasswordAuthenticatedUserInterface, Serializable
+#[ORM\Table(name: 'users')]
+#[ORM\Entity(repositoryClass: UserRepository::class)]
+#[DoctrineAssert\UniqueEntity(fields: ['username'], message: 'This username is already used')]
+#[DoctrineAssert\UniqueEntity(fields: ['email'], message: 'This email is already used')]
+class User implements UserInterface, LegacyPasswordAuthenticatedUserInterface, EmailCheckInterface
 {
     public const ROLE_USER = 'ROLE_USER';
     public const ROLE_ADMIN = 'ROLE_ADMIN';
@@ -40,116 +32,88 @@ class User implements UserInterface, LegacyPasswordAuthenticatedUserInterface, S
     public const MALE = 1;
     public const FEMALE = 2;
 
-    /**
-     * @var int
-     *
-     * @ORM\Id
-     *
-     * @ORM\Column(type="integer")
-     *
-     * @ORM\GeneratedValue(strategy="AUTO")
-     */
-    protected $id;
-
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="username", type="string", length=128, unique=true)
-     */
-    protected $username;
-
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="mail", type="string", length=64, unique=true)
-     *
-     * @Assert\Email()
-     */
-    protected $email;
-
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="password", type="string", length=96)
-     */
-    protected $password;
-
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="password_salt", type="string", length=32)
-     */
-    protected $salt;
-
-    /**
-     * @var string
-     *
-     * @ORM\Column(type="string", length=24)
-     */
-    protected $wsseKey;
-
-    /**
-     * @var string
-     *
-     * @ORM\Column(name="user_type", type="string", length=16)
-     */
-    protected $userType;
-
-    /**
-     * @var DateTime
-     *
-     * @ORM\Column(name="time_created", type="milliseconds_dt")
-     */
-    protected $timeCreated;
-
-    /**
-     * @var DateTime
-     *
-     * @ORM\Column(name="last_login", type="milliseconds_dt", nullable=true)
-     */
-    protected $lastLogin;
+    public const FAKE_EMAIL = '@xelbot.fake';
 
     /**
      * @var int
-     *
-     * @ORM\Column(type="integer")
      */
-    protected $loginCount = 0;
+    #[ORM\Id]
+    #[ORM\Column(type: 'integer')]
+    #[ORM\GeneratedValue(strategy: 'AUTO')]
+    private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(name="ip_last", type="string", length=15, nullable=true)
      */
-    protected $ipAddressLast;
+    #[ORM\Column(name: 'username', type: 'string', length: 128, unique: true)]
+    private $username;
 
     /**
-     * @var Collection
-     *
-     * @ORM\OneToMany(targetEntity="App\Entity\Comment", mappedBy="user")
+     * @var string
      */
-    protected $comments;
+    #[ORM\Column(name: 'mail', type: 'string', length: 64, unique: true)]
+    #[Assert\Email]
+    private $email;
+
+    /**
+     * @var string
+     */
+    #[ORM\Column(name: 'password_hash', type: 'string', length: 96)]
+    private $password;
+
+    /**
+     * @var string
+     */
+    #[ORM\Column(name: 'password_salt', type: 'string', length: 32)]
+    private $salt;
+
+    /**
+     * @var string
+     */
+    #[ORM\Column(type: 'string', length: 24)]
+    private $wsseKey;
+
+    /**
+     * @var string
+     */
+    #[ORM\Column(name: 'user_type', type: 'string', length: 16)]
+    private $userType;
+
+    /**
+     * @var DateTime
+     */
+    #[ORM\Column(name: 'time_created', type: 'milliseconds_dt')]
+    private $timeCreated;
+
+    /**
+     * @var Collection<int, Comment>
+     */
+    #[ORM\OneToMany(targetEntity: Comment::class, mappedBy: 'user')]
+    private $comments;
 
     /**
      * @var string|null
-     *
-     * @ORM\Column(type="string", length=64, nullable=true)
      */
+    #[ORM\Column(type: 'string', length: 64, nullable: true)]
     private $displayName;
 
     /**
      * @var int
-     *
-     * @ORM\Column(type="smallint", options={"default": 1, "comment":"1: male, 2: female"})
      */
+    #[ORM\Column(type: 'smallint', options: ['default' => self::MALE, 'comment' => '1: male, 2: female'])]
     private $gender = self::MALE;
 
     /**
      * @var int
-     *
-     * @ORM\Column(type="smallint", options={"default": 0, "unsigned": true})
      */
+    #[ORM\Column(type: 'smallint', options: ['default' => 0, 'unsigned' => true])]
     private $avatarVariant = 0;
+
+    #[ORM\Column(type: Types::BOOLEAN, nullable: true)]
+    private ?bool $fakeEmail = null;
+
+    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    private ?DateTime $emailCheck = null;
 
     public function __construct()
     {
@@ -167,36 +131,33 @@ class User implements UserInterface, LegacyPasswordAuthenticatedUserInterface, S
         return $this->username;
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function serialize()
+    public function __serialize(): array
     {
-        return serialize([
+        return [
             $this->id,
             $this->username,
             $this->password,
             $this->salt,
-        ]);
+        ];
     }
 
     /**
-     * {@inheritdoc}
+     * @param array<int, mixed> $data
      */
-    public function unserialize($serialized)
+    public function __unserialize(array $data): void
     {
-        list(
+        [
             $this->id,
             $this->username,
             $this->password,
             $this->salt,
-        ) = unserialize($serialized, ['allowed_classes' => false]);
+        ] = $data;
     }
 
     /**
-     * {@inheritdoc}
+     * @return string[]
      */
-    public function getRoles()
+    public function getRoles(): array
     {
         $roles = [self::ROLE_USER];
         if ($this->userType === self::TYPE_ADMIN) {
@@ -222,7 +183,7 @@ class User implements UserInterface, LegacyPasswordAuthenticatedUserInterface, S
     /**
      * {@inheritdoc}
      */
-    public function eraseCredentials()
+    public function eraseCredentials(): void
     {
     }
 
@@ -232,6 +193,7 @@ class User implements UserInterface, LegacyPasswordAuthenticatedUserInterface, S
             $randomBytes = random_bytes(16);
         } catch (Exception $e) {
             $randomBytes = openssl_random_pseudo_bytes(16, $isSourceStrong);
+            // @phpstan-ignore identical.alwaysFalse
             if ($isSourceStrong === false || $randomBytes === false) {
                 throw new RuntimeException('IV generation failed');
             }
@@ -246,12 +208,26 @@ class User implements UserInterface, LegacyPasswordAuthenticatedUserInterface, S
             $randomBytes = random_bytes(18);
         } catch (Exception $e) {
             $randomBytes = openssl_random_pseudo_bytes(18, $isSourceStrong);
+            // @phpstan-ignore identical.alwaysFalse
             if ($isSourceStrong === false || $randomBytes === false) {
                 throw new RuntimeException('IV generation failed');
             }
         }
 
         $this->wsseKey = strtr(base64_encode($randomBytes), '+/', '-_');
+    }
+
+    public static function fakeEmail(string $prefix): string
+    {
+        return $prefix . self::FAKE_EMAIL;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isValidEmail(): bool
+    {
+        return !is_null($this->isFakeEmail()) && !$this->isFakeEmail();
     }
 
     /**
@@ -415,54 +391,6 @@ class User implements UserInterface, LegacyPasswordAuthenticatedUserInterface, S
     }
 
     /**
-     * Set lastLogin
-     *
-     * @param DateTime $lastLogin
-     *
-     * @return User
-     */
-    public function setLastLogin(DateTime $lastLogin): self
-    {
-        $this->lastLogin = $lastLogin;
-
-        return $this;
-    }
-
-    /**
-     * Get lastLogin
-     *
-     * @return DateTime
-     */
-    public function getLastLogin(): DateTime
-    {
-        return $this->lastLogin;
-    }
-
-    /**
-     * Set ipAddressLast
-     *
-     * @param string|null $ip
-     *
-     * @return User
-     */
-    public function setIpAddressLast(?string $ip = null): self
-    {
-        $this->ipAddressLast = $ip;
-
-        return $this;
-    }
-
-    /**
-     * Get ipAddressLast
-     *
-     * @return string|null
-     */
-    public function getIpAddressLast(): ?string
-    {
-        return $this->ipAddressLast;
-    }
-
-    /**
      * Add comments
      *
      * @param Comment $comments
@@ -489,35 +417,11 @@ class User implements UserInterface, LegacyPasswordAuthenticatedUserInterface, S
     /**
      * Get comments
      *
-     * @return Collection
+     * @return Collection<int, Comment>
      */
     public function getComments()
     {
         return $this->comments;
-    }
-
-    /**
-     * Set loginCount
-     *
-     * @param int $loginCount
-     *
-     * @return User
-     */
-    public function setLoginCount(int $loginCount): self
-    {
-        $this->loginCount = $loginCount;
-
-        return $this;
-    }
-
-    /**
-     * Get loginCount
-     *
-     * @return int
-     */
-    public function getLoginCount(): int
-    {
-        return $this->loginCount;
     }
 
     public function getDisplayName(): ?string
@@ -552,6 +456,30 @@ class User implements UserInterface, LegacyPasswordAuthenticatedUserInterface, S
     public function setAvatarVariant(int $avatarVariant): self
     {
         $this->avatarVariant = $avatarVariant;
+
+        return $this;
+    }
+
+    public function isFakeEmail(): ?bool
+    {
+        return $this->fakeEmail;
+    }
+
+    public function setFakeEmail(?bool $fakeEmail): static
+    {
+        $this->fakeEmail = $fakeEmail;
+
+        return $this;
+    }
+
+    public function getEmailCheck(): ?DateTime
+    {
+        return $this->emailCheck;
+    }
+
+    public function setEmailCheck(?DateTime $emailCheck): static
+    {
+        $this->emailCheck = $emailCheck;
 
         return $this;
     }

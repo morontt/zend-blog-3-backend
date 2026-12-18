@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -12,12 +15,14 @@ use App\DTO\ArticleDTO;
 use App\Entity\Post;
 use App\Entity\Tag;
 use App\Utils\RuTransform;
+use DateTime;
+use Exception;
 use League\Fractal\Resource\ResourceInterface;
 
 class PostTransformer extends BaseTransformer
 {
     /**
-     * @var array
+     * @var string[]
      */
     protected array $availableIncludes = [
         'category',
@@ -26,9 +31,9 @@ class PostTransformer extends BaseTransformer
     /**
      * @param Post $item
      *
-     * @return array
+     * @return array<string, mixed>
      */
-    public function transform(Post $item)
+    public function transform(Post $item): array
     {
         return [
             'id' => $item->getId(),
@@ -38,6 +43,7 @@ class PostTransformer extends BaseTransformer
             'categoryId' => $item->getCategory()->getId(),
             'hidden' => $item->isHide(),
             'disableComments' => $item->isDisableComments(),
+            'forceCreatedAt' => $item->getForceCreatedAt() ? $item->getForceCreatedAt()->format('Y-m-d H:i:s.v') : null,
             'text' => $item->getRawText(),
             'description' => $item->getDescription(),
             'tagsString' => implode(
@@ -53,11 +59,7 @@ class PostTransformer extends BaseTransformer
         ];
     }
 
-    /**
-     * @param Post $entity
-     * @param ArticleDTO $data
-     */
-    public static function reverseTransform(Post $entity, ArticleDTO $data)
+    public static function reverseTransform(Post $entity, ArticleDTO $data): void
     {
         if (empty($data['title'])) {
             $data['title'] = 'no subject';
@@ -70,6 +72,15 @@ class PostTransformer extends BaseTransformer
             ->setRawText($data['text'])
             ->setDescription($data['description'])
         ;
+
+        $dtForce = null;
+        if ($data->forceCreatedAt) {
+            try {
+                $dtForce = new DateTime($data->forceCreatedAt);
+            } catch (Exception $e) {
+            }
+        }
+        $entity->setForceCreatedAt($dtForce);
 
         if ($data['url']) {
             $entity->setUrl($data['url']);

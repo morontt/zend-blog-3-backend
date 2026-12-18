@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -17,9 +20,9 @@ class CommentatorTransformer extends BaseTransformer
     /**
      * @param CommentatorInterface $item
      *
-     * @return array
+     * @return array<string, mixed>
      */
-    public function transform(CommentatorInterface $item)
+    public function transform(CommentatorInterface $item): array
     {
         return [
             'id' => $item->getId(),
@@ -28,15 +31,15 @@ class CommentatorTransformer extends BaseTransformer
             'website' => $item->getWebsite(),
             'imageHash' => $item->getAvatarHash(),
             'isMale' => $item->getGender() === User::MALE,
+            'isValidEmail' => $item->isValidEmail(),
             'createdAt' => $this->dateTimeToISO($item->getTimeCreated()),
         ];
     }
 
     /**
-     * @param Commentator $entity
-     * @param array $data
+     * @param array<string, mixed> $data
      */
-    public static function reverseTransform(Commentator $entity, array $data)
+    public static function reverseTransform(Commentator $entity, array $data): void
     {
         $entity
             ->setName($data['name'])

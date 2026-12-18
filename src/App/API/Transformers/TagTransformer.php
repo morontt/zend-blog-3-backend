@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -10,29 +13,25 @@ namespace App\API\Transformers;
 
 use App\DTO\TagDTO;
 use App\Entity\Tag;
+use App\Entity\TagInterface;
 use App\Utils\RuTransform;
 
 class TagTransformer extends BaseTransformer
 {
     /**
-     * @param Tag $item
-     *
-     * @return array
+     * @return array<string, mixed>
      */
-    public function transform(Tag $item)
+    public function transform(TagInterface $item): array
     {
         return [
             'id' => $item->getId(),
             'name' => $item->getName(),
             'url' => $item->getUrl(),
+            'postsCount' => $item->getPostsCount(),
         ];
     }
 
-    /**
-     * @param Tag $entity
-     * @param TagDTO $data
-     */
-    public static function reverseTransform(Tag $entity, TagDTO $data)
+    public static function reverseTransform(Tag $entity, TagDTO $data): void
     {
         $entity->setName($data['name']);
 

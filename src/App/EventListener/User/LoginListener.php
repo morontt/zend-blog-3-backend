@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -8,39 +11,30 @@
 
 namespace App\EventListener\User;
 
+use App\Entity\LoginHistory;
 use App\Entity\User;
 use App\Utils\Http;
-use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Security\Http\Event\InteractiveLoginEvent;
 
 class LoginListener
 {
-    protected EntityManagerInterface $em;
-
-    /**
-     * @param EntityManagerInterface $em
-     */
-    public function __construct(EntityManagerInterface $em)
+    public function __construct(private EntityManagerInterface $em)
     {
-        $this->em = $em;
     }
 
-    /**
-     * @param InteractiveLoginEvent $event
-     */
     public function onLogin(InteractiveLoginEvent $event): void
     {
         $user = $event->getAuthenticationToken()->getUser();
 
         if ($user instanceof User) {
-            $user
-                ->setLastLogin(new DateTime())
-                ->setLoginCount($user->getLoginCount() + 1)
-                ->setIpAddressLast(Http::getClientIp())
+            $history = new LoginHistory();
+            $history
+                ->setUser($user)
+                ->setIpAddress(Http::getClientIp())
             ;
 
-            $this->em->persist($user);
+            $this->em->persist($history);
             $this->em->flush();
         }
     }

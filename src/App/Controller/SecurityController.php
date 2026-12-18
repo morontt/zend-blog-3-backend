@@ -2,32 +2,23 @@
 
 namespace App\Controller;
 
-use Sensio\Bundle\FrameworkExtraBundle\Configuration\Template;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 class SecurityController extends AbstractController
 {
-    private AuthenticationUtils $authUtils;
-
-    public function __construct(AuthenticationUtils $authUtils)
+    public function __construct(private AuthenticationUtils $authUtils)
     {
-        $this->authUtils = $authUtils;
     }
 
-    /**
-     * @Route("/login")
-     *
-     * @Template()
-     *
-     * @return array
-     */
-    public function loginAction(): array
+    #[Route(path: '/admin/login', name: 'app_login')]
+    public function loginAction(): Response
     {
         $error = $this->authUtils->getLastAuthenticationError();
         $lastUsername = $this->authUtils->getLastUsername();
 
-        return compact('error', 'lastUsername');
+        return $this->render('security/login.html.twig', compact('error', 'lastUsername'));
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\API\Transformers;
 
 use App\Entity\Tracking;
@@ -10,13 +12,16 @@ use League\Fractal\Resource\ResourceInterface;
 class TrackingTransformer extends BaseTransformer
 {
     /**
-     * @var array
+     * @var string[]
      */
     protected array $availableIncludes = [
         'trackingAgents',
     ];
 
-    public function transform(Tracking $item)
+    /**
+     * @return array<string, mixed>
+     */
+    public function transform(Tracking $item): array
     {
         $countryCode = null;
         $locationCity = null;
@@ -61,7 +66,8 @@ class TrackingTransformer extends BaseTransformer
             'countryFlag' => $flag,
             'method' => (string)$item->getMethod(),
             'duration' => $durationString,
-            'createdAt' => $this->dateTimeToISO($item->getTimeCreated()),
+            'isJs' => $item->isJs(),
+            'createdAt' => $this->dateTimeToISO($item->getEventTime()),
         ];
     }
 

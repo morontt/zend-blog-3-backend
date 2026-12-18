@@ -6,48 +6,29 @@ use App\Entity\Post;
 use App\Repository\ViewCommentRepository;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
-use JsonException;
-use Sensio\Bundle\FrameworkExtraBundle\Configuration\ParamConverter;
-use Sensio\Bundle\FrameworkExtraBundle\Configuration\Template;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 
-/**
- * Class DefaultController
- */
 class DefaultController extends AbstractController
 {
-    /**
-     * @var string
-     */
-    private string $kernelEnv;
-
-    /**
-     * @var string
-     */
-    private string $cdnUrl;
-
-    private string $blogUrl;
-
-    public function __construct(string $kernelEnv, string $cdnUrl, string $frontendSite)
-    {
-        $this->kernelEnv = $kernelEnv;
-        $this->cdnUrl = $cdnUrl;
-        $this->blogUrl = $frontendSite;
+    public function __construct(
+        private string $kernelEnv,
+        private string $cdnUrl,
+        private string $frontendSite,
+    ) {
     }
 
-    /**
-     * @Route("/")
-     *
-     * @Template()
-     *
-     * @throws JsonException
-     *
-     * @return array
-     */
-    public function indexAction(): array
+    #[Route(path: '/')]
+    public function indexAction(): Response
+    {
+        return new Response('Welcome', headers: ['Content-Type' => 'text/plain']);
+    }
+
+    #[Route(path: '/admin')]
+    public function dashboardAction(): Response
     {
         $isDev = $this->kernelEnv === 'dev';
 
@@ -82,45 +63,37 @@ class DefaultController extends AbstractController
             'appParameters' => [
                 'apiURL' => $this->generateUrl('api_root'),
                 'cdnURL' => $this->cdnUrl,
+                'blogURL' => $this->frontendSite,
+                'build_info' => [
+                    'build_version_php' => $_ENV['BUILD_VERSION_PHP'] ?? '-',
+                    'build_time_php' => (int)($_ENV['BUILD_TIME_PHP'] ?? 0),
+                    'build_version_js' => $_ENV['BUILD_VERSION_JS'] ?? '-',
+                    'build_time_js' => (int)($_ENV['BUILD_TIME_JS'] ?? 0),
+                    'php_version' => PHP_VERSION,
+                ],
             ],
         ];
 
-        return [
+        return $this->render('default/index.html.twig', [
             'env' => urlencode(json_encode($environment, JSON_THROW_ON_ERROR)),
-        ];
+        ]);
     }
 
-    /**
-     * @Route("/preview/{slug}", name="post_preview", options={"expose"=true})
-     *
-     * @ParamConverter("post", options={"mapping": {"slug": "url"}})
-     *
-     * @Template()
-     *
-     * @param Post|null $post
-     * @param ViewCommentRepository $repository
-     *
-     * @return array
-     */
-    public function previewAction(ViewCommentRepository $repository, ?Post $post = null): array
-    {
-        if (!$post) {
-            throw $this->createNotFoundException();
-        }
-
+    #[Route(path: '/admin/preview/{slug}', name: 'post_preview', options: ['expose' => true])]
+    public function previewAction(
+        ViewCommentRepository $repository,
+        #[MapEntity(mapping: ['slug' => 'url'])]
+        Post $post,
+    ): Response {
         $comments = $repository->getCommentsByPost($post);
 
-        return compact('post', 'comments');
+        return $this->render('default/preview.html.twig', compact('post', 'comments'));
     }
 
-    /**
-     * @Route("/purge-cache", name="purge_cache", options={"expose"=true}, methods={"POST"})
-     *
-     * @return JsonResponse
-     */
+    #[Route(path: '/admin/purge-cache', name: 'purge_cache', options: ['expose' => true], methods: ['POST'])]
     public function purgeBlogCacheAction(): JsonResponse
     {
-        $httpClient = new Client(['base_uri' => $this->blogUrl]);
+        $httpClient = new Client(['base_uri' => $this->frontendSite]);
         try {
             $response = $httpClient->request(
                 'POST',

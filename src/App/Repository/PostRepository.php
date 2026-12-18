@@ -4,8 +4,10 @@ namespace App\Repository;
 
 use App\Entity\Post;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * PostRepository
@@ -14,6 +16,8 @@ use Doctrine\Persistence\ManagerRegistry;
  * repository methods below.
  *
  * @method Post|null find($id, $lockMode = null, $lockVersion = null)
+ *
+ * @extends ServiceEntityRepository<Post>
  */
 class PostRepository extends ServiceEntityRepository
 {
@@ -28,7 +32,7 @@ class PostRepository extends ServiceEntityRepository
     }
 
     /**
-     * @return Query
+     * @return Query<null, Post>
      */
     public function getListQuery(): Query
     {
@@ -37,7 +41,7 @@ class PostRepository extends ServiceEntityRepository
             ->select('e', 'c', 't')
             ->innerJoin('e.category', 'c')
             ->leftJoin('e.tags', 't')
-            ->orderBy('e.id', 'DESC')
+            ->orderBy('e.id', SortDirection::Descending)
         ;
 
         return $qb->getQuery();
@@ -61,7 +65,7 @@ class PostRepository extends ServiceEntityRepository
         return $qb->getQuery()->getResult();
     }
 
-    public function increaseViewCounter(int $articleId, int $cnt)
+    public function increaseViewCounter(int $articleId, int $cnt): void
     {
         $qb = $this->createQueryBuilder('p');
         $qb
@@ -89,5 +93,23 @@ class PostRepository extends ServiceEntityRepository
         ;
 
         return $qb->getQuery()->getResult();
+    }
+
+    public function getArticleIdBySlug(string $slug): int
+    {
+        $qb = $this->createQueryBuilder('p');
+        $qb
+            ->select('p.id')
+            ->andWhere($qb->expr()->eq('p.url', ':slug'))
+            ->setParameter('slug', $slug)
+        ;
+
+        try {
+            $result = (int)$qb->getQuery()->getSingleScalarResult();
+        } catch (NoResultException $e) {
+            $result = 0;
+        }
+
+        return $result;
     }
 }

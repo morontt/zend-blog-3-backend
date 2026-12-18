@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\DTO\CommentatorDTO;
 use App\Entity\Commentator;
+use App\Repository\Traits\ListQueryTrait;
 use DateInterval;
 use DateTime;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -13,6 +14,8 @@ use Doctrine\Persistence\ManagerRegistry;
  * CommentatorRepository
  *
  * @method Commentator|null findOneByDisqusId($id)
+ *
+ * @extends ServiceEntityRepository<Commentator>
  */
 class CommentatorRepository extends ServiceEntityRepository
 {
@@ -45,6 +48,13 @@ class CommentatorRepository extends ServiceEntityRepository
 
     public function getByCommentatorData(CommentatorDTO $commentator): ?Commentator
     {
+        if ($commentator->id) {
+            $obj = $this->find($commentator->id);
+            if ($obj) {
+                return $obj;
+            }
+        }
+
         $qb = $this->createQueryBuilder('c');
         $qb
             ->where($qb->expr()->eq('c.name', ':name'))

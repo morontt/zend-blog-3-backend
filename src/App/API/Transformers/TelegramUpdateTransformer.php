@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\API\Transformers;
 
 use App\Entity\TelegramUpdate;
@@ -8,12 +10,15 @@ use League\Fractal\Resource\ResourceInterface;
 class TelegramUpdateTransformer extends BaseTransformer
 {
     /**
-     * @var array
+     * @var string[]
      */
     protected array $availableIncludes = [
         'telegramUser',
     ];
 
+    /**
+     * @return array<string, mixed>
+     */
     public function transform(TelegramUpdate $item): array
     {
         return [

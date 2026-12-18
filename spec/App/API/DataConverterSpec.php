@@ -46,6 +46,7 @@ class DataConverterSpec extends ObjectBehavior
                     'id' => null,
                     'name' => 'test-name',
                     'url' => 'test-url',
+                    'postsCount' => 0,
                 ],
             ]
         );
@@ -63,11 +64,13 @@ class DataConverterSpec extends ObjectBehavior
                         'id' => null,
                         'name' => 'test-name',
                         'url' => 'test-url',
+                        'postsCount' => 0,
                     ],
                     [
                         'id' => null,
                         'name' => 'test2-name',
                         'url' => 'test2-url',
+                        'postsCount' => 0,
                     ],
                 ],
             ]
@@ -153,6 +156,7 @@ class DataConverterSpec extends ObjectBehavior
                     'website' => 'http://example.org',
                     'imageHash' => 'A9GSDZ',
                     'isMale' => true,
+                    'isValidEmail' => false,
                     'createdAt' => '2025-01-18T20:05:49+03:00',
                 ],
             ]
@@ -179,6 +183,7 @@ class DataConverterSpec extends ObjectBehavior
                         'website' => 'http://example.org',
                         'imageHash' => 'A9GSDZ',
                         'isMale' => true,
+                        'isValidEmail' => false,
                         'createdAt' => '2025-01-18T20:05:49+03:00',
                     ],
                     [
@@ -188,6 +193,7 @@ class DataConverterSpec extends ObjectBehavior
                         'website' => 'http://example.com',
                         'imageHash' => '07XXUP',
                         'isMale' => false,
+                        'isValidEmail' => false,
                         'createdAt' => '2025-01-18T20:06:01+03:00',
                     ],
                 ],
@@ -211,12 +217,19 @@ class DataConverterSpec extends ObjectBehavior
 
         $reflectionProperty->setValue($commentator, 13);
 
+        $post = new Post();
+        $post
+            ->setTitle('Тестовая запись')
+            ->setUrl('testovaya-zapis')
+        ;
+
         $comment = new Comment();
         $comment
             ->setText('Тестовый комментарий')
             ->setIpAddress('94.231.112.91')
             ->setTimeCreated(DateTime::createFromFormat('Y-m-d H:i:s', '2016-02-28 01:30:49'))
             ->setCommentator($commentator)
+            ->setPost($post)
         ;
 
         $this->getComment($comment)->shouldReturn(
@@ -239,16 +252,25 @@ class DataConverterSpec extends ObjectBehavior
                     'deleted' => false,
                     'userAgent' => null,
                     'bot' => false,
+                    'articleSlug' => 'testovaya-zapis',
+                    'articleTitle' => 'Тестовая запись',
                     'createdAt' => '2016-02-28T01:30:49+03:00',
                 ],
             ]
         );
+
+        $post2 = new Post();
+        $post2
+            ->setTitle('запись')
+            ->setUrl('zapis')
+        ;
 
         $comment2 = new Comment();
         $comment2
             ->setText('йцук фыва олдж')
             ->setIpAddress('62.72.188.111')
             ->setTimeCreated(DateTime::createFromFormat('Y-m-d H:i:s', '2016-02-28 01:43:14'))
+            ->setPost($post2)
         ;
 
         $location = new GeoLocation();
@@ -303,6 +325,8 @@ class DataConverterSpec extends ObjectBehavior
                         'deleted' => false,
                         'userAgent' => null,
                         'bot' => false,
+                        'articleSlug' => 'testovaya-zapis',
+                        'articleTitle' => 'Тестовая запись',
                         'createdAt' => '2016-02-28T01:30:49+03:00',
                     ],
                     [
@@ -323,6 +347,8 @@ class DataConverterSpec extends ObjectBehavior
                         'deleted' => false,
                         'userAgent' => null,
                         'bot' => false,
+                        'articleSlug' => 'zapis',
+                        'articleTitle' => 'запись',
                         'createdAt' => '2016-02-28T01:43:14+03:00',
                     ],
                 ],
@@ -350,6 +376,8 @@ class DataConverterSpec extends ObjectBehavior
                         'deleted' => false,
                         'userAgent' => null,
                         'bot' => false,
+                        'articleSlug' => 'zapis',
+                        'articleTitle' => 'запись',
                         'createdAt' => '2016-02-28T01:43:14+03:00',
                     ],
                 ],
@@ -361,6 +389,7 @@ class DataConverterSpec extends ObjectBehavior
                         'website' => 'http://example.org',
                         'imageHash' => 'ZJQ6CD',
                         'isMale' => true,
+                        'isValidEmail' => false,
                         'createdAt' => '2025-01-18T20:05:49+03:00',
                     ],
                 ],
@@ -398,6 +427,7 @@ class DataConverterSpec extends ObjectBehavior
                     'categoryId' => null,
                     'hidden' => false,
                     'disableComments' => false,
+                    'forceCreatedAt' => null,
                     'text' => '<p>Ещё одна запись о PHP</p>',
                     'description' => 'description PHP',
                     'tagsString' => '',
@@ -442,6 +472,7 @@ class DataConverterSpec extends ObjectBehavior
                         'categoryId' => null,
                         'hidden' => false,
                         'disableComments' => false,
+                        'forceCreatedAt' => null,
                         'text' => '<p>Ещё одна запись о PHP</p>',
                         'description' => 'description PHP',
                         'tagsString' => '',
@@ -456,6 +487,7 @@ class DataConverterSpec extends ObjectBehavior
                         'categoryId' => null,
                         'hidden' => false,
                         'disableComments' => false,
+                        'forceCreatedAt' => null,
                         'text' => '<p>Тестовая запись, собственно...</p>',
                         'description' => 'метатег description',
                         'tagsString' => '',

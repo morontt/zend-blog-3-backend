@@ -27,7 +27,7 @@
 
             <ul class="nav navbar-nav navbar-right">
                 <li>
-                    <a href="{{ path('logout') }}">
+                    <a id="logout_link" href="{{ path('logout') }}">
                         <i class="glyphicon glyphicon-off"></i> Выход
                     </a>
                 </li>
@@ -41,7 +41,6 @@
 
 {% block javascripts %}
     {{- assets("/dist/mttblog.min.js") }}
-    <script src="{{ path('fos_js_routing_js', {'callback': 'fos.Router.setData'}) }}"></script>
     <script>
         moment.locale('{{ app.request.locale }}');
     </script>

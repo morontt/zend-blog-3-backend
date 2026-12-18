@@ -2,146 +2,99 @@
 
 namespace App\Entity;
 
+use App\Repository\TagRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
-/**
- * @ORM\Table(name="tags")
- *
- * @ORM\Entity(repositoryClass="App\Repository\TagRepository")
- *
- * @UniqueEntity(fields={"name"})
- * @UniqueEntity(fields={"url"})
- */
-class Tag
+#[ORM\Table(name: 'tags')]
+#[ORM\Entity(repositoryClass: TagRepository::class)]
+#[UniqueEntity(fields: ['name'])]
+#[UniqueEntity(fields: ['url'])]
+class Tag implements TagInterface
 {
     /**
      * @var int
-     *
-     * @ORM\Id
-     *
-     * @ORM\Column(type="integer")
-     *
-     * @ORM\GeneratedValue(strategy="AUTO")
      */
-    protected $id;
+    #[ORM\Id]
+    #[ORM\Column(type: 'integer')]
+    #[ORM\GeneratedValue(strategy: 'AUTO')]
+    private $id;
 
     /**
      * @var string
-     *
-     * @ORM\Column(type="string", length=100, unique=true)
      */
-    protected $name;
+    #[ORM\Column(type: 'string', length: 100, unique: true)]
+    private $name;
 
     /**
      * @var string
-     *
-     * @ORM\Column(type="string", length=255, unique=true)
      */
-    protected $url;
+    #[ORM\Column(type: 'string', length: 255, unique: true)]
+    private $url;
 
     /**
-     * @var \Doctrine\Common\Collections\Collection
-     *
-     * @ORM\ManyToMany(targetEntity="Post", mappedBy="tags")
+     * @var \Doctrine\Common\Collections\Collection<int, Post>
      */
-    protected $posts;
+    #[ORM\ManyToMany(targetEntity: Post::class, mappedBy: 'tags')]
+    private $posts;
 
     public function __construct()
     {
         $this->posts = new ArrayCollection();
     }
 
-    /**
-     * Get id
-     *
-     * @return int
-     */
-    public function getId()
+    public function getId(): ?int
     {
         return $this->id;
     }
 
-    /**
-     * Set name
-     *
-     * @param string $name
-     *
-     * @return Tag
-     */
-    public function setName($name)
+    public function setName(string $name): self
     {
         $this->name = $name;
 
         return $this;
     }
 
-    /**
-     * Get name
-     *
-     * @return string
-     */
-    public function getName()
+    public function getName(): string
     {
         return $this->name;
     }
 
-    /**
-     * Set url
-     *
-     * @param string $url
-     *
-     * @return Tag
-     */
-    public function setUrl($url)
+    public function setUrl(string $url): self
     {
         $this->url = $url;
 
         return $this;
     }
 
-    /**
-     * Get url
-     *
-     * @return string
-     */
-    public function getUrl()
+    public function getUrl(): string
     {
         return $this->url;
     }
 
-    /**
-     * Add posts
-     *
-     * @param Post $posts
-     *
-     * @return Tag
-     */
-    public function addPost(Post $posts)
+    public function addPost(Post $posts): self
     {
         $this->posts[] = $posts;
 
         return $this;
     }
 
-    /**
-     * Remove posts
-     *
-     * @param Post $posts
-     */
-    public function removePost(Post $posts)
+    public function removePost(Post $posts): void
     {
         $this->posts->removeElement($posts);
     }
 
     /**
-     * Get posts
-     *
-     * @return \Doctrine\Common\Collections\Collection
+     * @return \Doctrine\Common\Collections\Collection<int, Post>
      */
     public function getPosts()
     {
         return $this->posts;
+    }
+
+    public function getPostsCount(): int
+    {
+        return 0;
     }
 }

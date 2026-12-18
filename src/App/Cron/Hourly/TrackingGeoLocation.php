@@ -5,6 +5,7 @@ namespace App\Cron\Hourly;
 use App\Cron\HourlyCronServiceInterface;
 use App\Repository\TrackingRepository;
 use App\Service\IpInfo;
+use Throwable;
 
 class TrackingGeoLocation implements HourlyCronServiceInterface
 {
@@ -31,10 +32,19 @@ class TrackingGeoLocation implements HourlyCronServiceInterface
     public function run(): void
     {
         $ips = $this->repository->getUncheckedIps();
+        $first = true;
         foreach ($ips as $ip) {
-            $location = $this->ipInfo->getLocationByIp($ip);
-            if ($location) {
-                $this->repository->updateLocation($location, $ip);
+            if (!$first && $this->ipInfo->isLimitedRequests()) {
+                sleep(1);
+            }
+            $first = false;
+            try {
+                $location = $this->ipInfo->getLocationByIp($ip);
+                if ($location) {
+                    $this->repository->updateLocation($location, $ip);
+                }
+            } catch (Throwable $e) {
+                break;
             }
         }
     }

@@ -18,9 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
-/**
- * @Route("/api/users")
- */
+#[Route(path: '/api/users')]
 class UserController extends BaseController
 {
     protected array $errorsPathMap = [
@@ -32,13 +30,12 @@ class UserController extends BaseController
     ];
 
     /**
-     * @Route("", methods={"GET"})
-     *
      * @param Request $request
      * @param UserRepository $repository
      *
      * @return JsonResponse
      */
+    #[Route(path: '', methods: ['GET'])]
     public function findAllAction(Request $request, UserRepository $repository): JsonResponse
     {
         $pagination = $this->paginate(
@@ -53,12 +50,11 @@ class UserController extends BaseController
     }
 
     /**
-     * @Route("/{id}", requirements={"id": "\d+"}, methods={"GET"})
-     *
      * @param User $entity
      *
      * @return JsonResponse
      */
+    #[Route(path: '/{id}', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function findAction(User $entity): JsonResponse
     {
         $result = $this->getDataConverter()
@@ -68,8 +64,6 @@ class UserController extends BaseController
     }
 
     /**
-     * @Route("/{id}", requirements={"id": "\d+"}, methods={"PUT"})
-     *
      * @param ValidatorInterface $validator
      * @param EventDispatcherInterface $dispatcher
      * @param Request $request
@@ -80,11 +74,12 @@ class UserController extends BaseController
      *
      * @return JsonResponse
      */
+    #[Route(path: '/{id}', requirements: ['id' => '\d+'], methods: ['PUT'])]
     public function updateAction(
         ValidatorInterface $validator,
         EventDispatcherInterface $dispatcher,
         Request $request,
-        User $entity
+        User $entity,
     ): JsonResponse {
         $form = $this->createObjectForm('user', UserFormType::class, true);
         $form->handleRequest($request);
@@ -101,8 +96,8 @@ class UserController extends BaseController
             return new JsonResponse($errors, Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        $this->em->persist($entity);
-        $this->em->flush();
+        $this->getEm()->persist($entity);
+        $this->getEm()->flush();
 
         $dispatcher->dispatch(new UserEvent($entity));
 
@@ -110,8 +105,6 @@ class UserController extends BaseController
     }
 
     /**
-     * @Route("/external", methods={"POST"})
-     *
      * @param ExternalUserDTO $userDTO
      * @param UserManager $userManager
      * @param ValidatorInterface $validator
@@ -120,12 +113,13 @@ class UserController extends BaseController
      *
      * @return JsonResponse
      */
+    #[Route(path: '/external', methods: ['POST'])]
     public function createExternalAction(
         ExternalUserDTO $userDTO,
         UserManager $userManager,
         ValidatorInterface $validator,
         EventDispatcherInterface $dispatcher,
-        Request $request
+        Request $request,
     ): JsonResponse {
         $findResult = $userManager->findByExternalDTO($userDTO);
         $user = $findResult->getUser();
@@ -137,8 +131,8 @@ class UserController extends BaseController
                 return new JsonResponse($errors, Response::HTTP_UNPROCESSABLE_ENTITY);
             }
 
-            $this->em->persist($user);
-            $this->em->flush();
+            $this->getEm()->persist($user);
+            $this->getEm()->flush();
         }
 
         if (!$findResult->found()) {
@@ -149,7 +143,7 @@ class UserController extends BaseController
                 $request->request->get('userAgent')
             );
 
-            $dispatcher->dispatch(new UserExtraEvent($userInfo));
+            $dispatcher->dispatch(new UserExtraEvent($userInfo, !$findResult->getUser()));
         }
 
         return new JsonResponse(

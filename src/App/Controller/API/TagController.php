@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -13,29 +14,18 @@ use App\Controller\BaseController;
 use App\Entity\Tag;
 use App\Form\TagFormType;
 use App\Repository\TagRepository;
-use Doctrine\ORM\ORMException;
+use App\Repository\ViewTagRepository;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
-/**
- * @Route("/api/tags")
- *
- * Class TagController
- */
+#[Route(path: '/api/tags')]
 class TagController extends BaseController
 {
-    /**
-     * @Route("", methods={"GET"})
-     *
-     * @param Request $request
-     * @param TagRepository $repository
-     *
-     * @return JsonResponse
-     */
-    public function findAllAction(Request $request, TagRepository $repository): JsonResponse
+    #[Route(path: '', methods: ['GET'])]
+    public function findAllAction(Request $request, ViewTagRepository $repository): JsonResponse
     {
         $pagination = $this->paginate(
             $repository->getListQuery(true),
@@ -48,13 +38,7 @@ class TagController extends BaseController
         return new JsonResponse($result);
     }
 
-    /**
-     * @Route("/{id}", requirements={"id": "\d+"}, methods={"GET"})
-     *
-     * @param Tag $entity
-     *
-     * @return JsonResponse
-     */
+    #[Route(path: '/{id}', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function findAction(Tag $entity): JsonResponse
     {
         $result = $this->getDataConverter()
@@ -63,17 +47,7 @@ class TagController extends BaseController
         return new JsonResponse($result);
     }
 
-    /**
-     * @Route("", methods={"POST"})
-     *
-     * @param ValidatorInterface $validator
-     * @param Request $request
-     *
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     *
-     * @return JsonResponse
-     */
+    #[Route(path: '', methods: ['POST'])]
     public function createAction(ValidatorInterface $validator, Request $request): JsonResponse
     {
         $form = $this->createObjectForm('tag', TagFormType::class);
@@ -92,24 +66,13 @@ class TagController extends BaseController
             return new JsonResponse($errors, Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        $this->em->persist($entity);
-        $this->em->flush();
+        $this->getEm()->persist($entity);
+        $this->getEm()->flush();
 
         return new JsonResponse($this->getDataConverter()->getTag($entity), Response::HTTP_CREATED);
     }
 
-    /**
-     * @Route("/{id}", requirements={"id": "\d+"}, methods={"PUT"})
-     *
-     * @param ValidatorInterface $validator
-     * @param Request $request
-     * @param Tag $entity
-     *
-     * @throws \Psr\Container\ContainerExceptionInterface
-     * @throws \Psr\Container\NotFoundExceptionInterface
-     *
-     * @return JsonResponse
-     */
+    #[Route(path: '/{id}', requirements: ['id' => '\d+'], methods: ['PUT'])]
     public function updateAction(ValidatorInterface $validator, Request $request, Tag $entity): JsonResponse
     {
         $form = $this->createObjectForm('tag', TagFormType::class, true);
@@ -127,21 +90,13 @@ class TagController extends BaseController
             return new JsonResponse($errors, Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        $this->em->persist($entity);
-        $this->em->flush();
+        $this->getEm()->persist($entity);
+        $this->getEm()->flush();
 
         return new JsonResponse($this->getDataConverter()->getTag($entity));
     }
 
-    /**
-     * @Route("/{id}", requirements={"id": "\d+"}, methods={"DELETE"})
-     *
-     * @param Tag $entity
-     *
-     * @throws ORMException
-     *
-     * @return JsonResponse
-     */
+    #[Route(path: '/{id}', requirements: ['id' => '\d+'], methods: ['DELETE'])]
     public function deleteAction(Tag $entity): JsonResponse
     {
         $this->getEm()->remove($entity);
@@ -150,20 +105,10 @@ class TagController extends BaseController
         return new JsonResponse(true);
     }
 
-    /**
-     * @Route("/autocomplete", name="tags_autocomplete", options={"expose"=true}, methods={"GET"})
-     *
-     * @param Request $request
-     *
-     * @throws \Doctrine\ORM\Exception\NotSupported
-     *
-     * @return JsonResponse
-     */
-    public function tagAutocompleteAction(Request $request): JsonResponse
+    #[Route(path: '/autocomplete', name: 'tags_autocomplete', options: ['expose' => true], methods: ['GET'])]
+    public function tagAutocompleteAction(Request $request, TagRepository $tagRepo): JsonResponse
     {
-        $tags = $this->getEm()
-            ->getRepository(Tag::class)
-            ->getForAutocomplete($request->query->get('term'));
+        $tags = $tagRepo->getForAutocomplete((string)$request->query->get('term'));
 
         $result = array_map(
             function (Tag $tag) {

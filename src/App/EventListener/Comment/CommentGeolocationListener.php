@@ -8,16 +8,10 @@ use Doctrine\ORM\EntityManagerInterface;
 
 class CommentGeolocationListener
 {
-    private EntityManagerInterface $em;
-
-    private GeoLocationRepository $repository;
-
-    /**
-     * @param EntityManagerInterface $em
-     * @param GeoLocationRepository $repository
-     */
-    public function __construct(EntityManagerInterface $em, GeoLocationRepository $repository)
-    {
+    public function __construct(
+        private EntityManagerInterface $em,
+        private GeoLocationRepository $repository,
+    ) {
         $this->em = $em;
         $this->repository = $repository;
     }
@@ -29,7 +23,12 @@ class CommentGeolocationListener
             return;
         }
 
-        $location = $this->repository->findOrCreateByIpAddress($comment->getIpAddress());
+        $ip = $comment->getIpAddress();
+        if (empty($ip)) {
+            return;
+        }
+
+        $location = $this->repository->findOrCreateByIpAddress($ip);
         if ($location) {
             $comment->setGeoLocation($location);
             $this->em->flush();

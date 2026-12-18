@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -8,12 +11,15 @@
 
 namespace App\Service;
 
+use App\Entity\Commentator;
 use App\Entity\MediaFile;
 use App\Entity\Post;
+use App\Event\UpdateCommentatorEvent;
+use App\Exception\ObjectNotFoundException;
 use App\Model\Image;
 use DateTime;
-use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Process\Exception\ProcessFailedException;
@@ -21,32 +27,21 @@ use Symfony\Component\Process\Process;
 
 class ImageManager
 {
-    /**
-     * @var EntityManager
-     */
-    protected $em;
-
     private string $imageBasepath;
 
-    /**
-     * @param EntityManagerInterface $em
-     * @param string $cdnUrl
-     */
-    public function __construct(EntityManagerInterface $em, string $cdnUrl)
-    {
-        $this->em = $em;
+    public function __construct(
+        private EntityManagerInterface $em,
+        private EventDispatcherInterface $dispatcher,
+        string $cdnUrl,
+    ) {
         $this->imageBasepath = $cdnUrl . self::getImageBasePath() . '/';
     }
 
     /**
-     * @param $description
-     * @param $postId
-     * @param UploadedFile $file
-     *
      * @throws \Doctrine\ORM\Exception\NotSupported
      * @throws \Doctrine\ORM\Exception\ORMException
      */
-    public function uploadImage($description, $postId, UploadedFile $file): void
+    public function uploadImage(?string $description, ?string $postId, UploadedFile $file): void
     {
         $fileName = $file->getClientOriginalName();
         $file->move($this->getTempDirectory(), $fileName);
@@ -71,10 +66,14 @@ class ImageManager
         ;
 
         if ($postId) {
-            $post = $this->em->getRepository(Post::class)->find((int)$postId);
+            /** @var \App\Repository\PostRepository $postRepository */
+            $postRepository = $this->em->getRepository(Post::class);
+            $post = $postRepository->find((int)$postId);
             if ($post) {
                 $media->setPost($post);
-                if ($this->em->getRepository(MediaFile::class)->getCountByPostId($postId) === 0) {
+                /** @var \App\Repository\MediaFileRepository $mediaRepository */
+                $mediaRepository = $this->em->getRepository(MediaFile::class);
+                if ($mediaRepository->getCountByPostId((int)$postId) === 0) {
                     $media->setDefaultImage(true);
                 }
             }
@@ -96,6 +95,52 @@ class ImageManager
     }
 
     /**
+     * @param string $commentatorId
+     *
+     * @throws ObjectNotFoundException
+     */
+    public function uploadAvatar($commentatorId, UploadedFile $file): void
+    {
+        $commentator = $this->em->getRepository(Commentator::class)->find((int)$commentatorId);
+        if (!$commentator) {
+            throw new ObjectNotFoundException();
+        }
+
+        switch ($file->getMimeType()) {
+            case 'image/png':
+                $ext = '.png';
+                break;
+            case 'image/jpeg':
+                $ext = '.jpg';
+                break;
+            default:
+                $ext = '.out';
+        }
+
+        $fileName = $file->getClientOriginalName();
+        $file->move($this->getTempDirectory(), $fileName);
+
+        $localPath = $this->getTempDirectory() . '/' . $fileName;
+
+        // TODO check file is exist
+        $remotePath = '/var/www/resources/data/pictures/commentator.' . $commentator->getId() . $ext;
+
+        $fs = new Filesystem();
+        $fs->copy(
+            $localPath,
+            $remotePath,
+            true
+        );
+
+        unlink($localPath);
+
+        $commentator->setAvatarVariant(1 + $commentator->getAvatarVariant());
+        $this->em->flush();
+
+        $this->dispatcher->dispatch(new UpdateCommentatorEvent($commentator));
+    }
+
+    /**
      * @param MediaFile $entity
      *
      * @throws \Doctrine\ORM\Exception\ORMException
@@ -113,7 +158,7 @@ class ImageManager
         $this->em->flush();
     }
 
-    public function removeAllPreview(MediaFile $entity)
+    public function removeAllPreview(MediaFile $entity): void
     {
         $pathInfo = pathinfo(static::getUploadsDir() . '/' . $entity->getPath());
         $directory = $pathInfo['dirname'];
@@ -157,7 +202,7 @@ class ImageManager
     /**
      * @param string $path
      */
-    protected function preprocessing($path)
+    protected function preprocessing($path): void
     {
         if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'png') {
             $process = new Process(['/usr/bin/pngquant', '-s1', '--quality=60-80', '--ext', '.png', '-f', $path]);
@@ -169,12 +214,7 @@ class ImageManager
         }
     }
 
-    /**
-     * @param string $remotePath
-     *
-     * @return MediaFile
-     */
-    protected function getMediaFile($remotePath)
+    protected function getMediaFile(string $remotePath): MediaFile
     {
         $media = $this->em->getRepository(MediaFile::class)->findOneBy(['path' => $remotePath]);
         if ($media) {

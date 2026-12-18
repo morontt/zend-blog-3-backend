@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -18,9 +21,9 @@ class CategoryTransformer extends BaseTransformer
     /**
      * @param CategoryInterface $item
      *
-     * @return array
+     * @return array<string, mixed>
      */
-    public function transform(CategoryInterface $item)
+    public function transform(CategoryInterface $item): array
     {
         $parentId = null;
         $parent = $item->getParent();
@@ -39,11 +42,7 @@ class CategoryTransformer extends BaseTransformer
         ];
     }
 
-    /**
-     * @param Category $entity
-     * @param CategoryDTO $data
-     */
-    public static function reverseTransform(Category $entity, CategoryDTO $data)
+    public static function reverseTransform(Category $entity, CategoryDTO $data): void
     {
         $entity->setName($data['name']);
 

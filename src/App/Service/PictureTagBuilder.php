@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * User: morontt
  * Date: 25.09.2024
@@ -10,19 +13,16 @@ namespace App\Service;
 use App\Entity\MediaFile;
 use App\Model\Image;
 use App\Model\SrcSet;
-use Psr\Log\LoggerInterface;
 use SimpleXMLElement;
-use Throwable;
 
 class PictureTagBuilder
 {
     private string $imageBasepath;
-    private LoggerInterface $logger;
 
-    public function __construct(LoggerInterface $logger, string $cdnUrl)
-    {
+    public function __construct(
+        string $cdnUrl,
+    ) {
         $this->imageBasepath = $cdnUrl . ImageManager::getImageBasePath() . '/';
-        $this->logger = $logger;
     }
 
     public function featuredPictureTag(MediaFile $entity): string
@@ -61,31 +61,19 @@ class PictureTagBuilder
     {
         $srcSet = new SrcSet();
 
-        try {
-            $data = $image->getSrcSetData();
-            $srcSet->setOrigin($data);
-        } catch (Throwable $e) {
-            $this->logger->critical($e->getMessage());
-        }
-
-        try {
-            $data = $image->getSrcSetData('webp');
-            $srcSet->setWebp($data);
-        } catch (Throwable $e) {
-            $this->logger->critical($e->getMessage());
-        }
-
-        try {
-            $data = $image->getSrcSetData('avif');
-            $srcSet->setAvif($data);
-        } catch (Throwable $e) {
-            $this->logger->critical($e->getMessage());
-        }
+        $srcSet
+            ->setOrigin($image->getSrcSetData())
+            ->setWebp($image->getSrcSetData('webp'))
+            ->setAvif($image->getSrcSetData('avif'))
+        ;
 
         return $srcSet;
     }
 
-    private function pictureTag(MediaFile $entity, array $sizes, ?string $alt = null, $withTitle = true): string
+    /**
+     * @param string[] $sizes
+     */
+    private function pictureTag(MediaFile $entity, array $sizes, ?string $alt = null, bool $withTitle = true): string
     {
         $image = new Image($entity);
         $xml = new SimpleXMLElement('<picture/>');
@@ -137,8 +125,8 @@ class PictureTagBuilder
         $first = reset($files);
 
         $img->addAttribute('src', $this->imageBasepath . $first['path']);
-        $img->addAttribute('width', $first['width']);
-        $img->addAttribute('height', $first['height']);
+        $img->addAttribute('width', (string)$first['width']);
+        $img->addAttribute('height', (string)$first['height']);
         if ($alt) {
             $img->addAttribute('alt', $alt);
             if ($withTitle) {

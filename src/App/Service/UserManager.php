@@ -7,30 +7,19 @@ use App\DTO\UserByExternalDTO;
 use App\Entity\User;
 use App\Entity\UserExtraInfo;
 use App\Exception\ShortPasswordException;
-use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 class UserManager
 {
-    /**
-     * @var EntityManager
-     */
-    private $em;
-
-    private UserPasswordHasherInterface $passwordHasher;
-
-    private Tracking $tracking;
-
     public function __construct(
-        EntityManagerInterface $em,
-        UserPasswordHasherInterface $passwordHasher,
-        Tracking $tracking
+        private EntityManagerInterface $em,
+        private UserPasswordHasherInterface $passwordHasher,
+        private Tracking $tracking,
+        private LoggerInterface $logger,
     ) {
-        $this->em = $em;
-        $this->passwordHasher = $passwordHasher;
-        $this->tracking = $tracking;
     }
 
     public function findByExternalDTO(ExternalUserDTO $data): UserByExternalDTO
@@ -42,6 +31,12 @@ class UserManager
         ]);
 
         if ($userInfo) {
+            $this->logger->info('find by external ID', [
+                'external_id' => $data->id,
+                'provider' => $data->dataProvider,
+                'user' => $userInfo->getUser()->getId(),
+            ]);
+
             return new UserByExternalDTO($userInfo->getUser(), true);
         }
 
@@ -49,9 +44,20 @@ class UserManager
             $userRepository = $this->em->getRepository(User::class);
             $user = $userRepository->findOneBy(['email' => $data->email]);
             if ($user) {
+                $this->logger->info('find by email', [
+                    'email' => $data->email,
+                    'provider' => $data->dataProvider,
+                    'user' => $user->getId(),
+                ]);
+
                 return new UserByExternalDTO($user, false);
             }
         }
+
+        $this->logger->info('New user', [
+            'external_id' => $data->id,
+            'provider' => $data->dataProvider,
+        ]);
 
         return new UserByExternalDTO(null, false);
     }
@@ -59,6 +65,7 @@ class UserManager
     public function createFromExternalDTO(ExternalUserDTO $data): User
     {
         $generatedUsername = $this->randomUsername();
+        /** @var \App\Repository\UserRepository $userRepository */
         $userRepository = $this->em->getRepository(User::class);
 
         $username = $data->username;
@@ -74,7 +81,7 @@ class UserManager
 
         $email = $data->email;
         if (empty($email)) {
-            $email = $generatedUsername . '@xelbot.fake';
+            $email = User::fakeEmail($generatedUsername);
         }
 
         $user = $this->createUser($username, $email);
@@ -103,7 +110,7 @@ class UserManager
             try {
                 $password = base64_encode(random_bytes(32));
             } catch (Exception $exception) {
-                $password = hash('sha256', uniqid(mt_rand(), true));
+                $password = hash('sha256', uniqid((string)mt_rand(), true));
             }
         }
 
@@ -173,10 +180,11 @@ class UserManager
 
     private function randomUsername(): string
     {
+        /** @var \App\Repository\UserRepository $repository */
         $repository = $this->em->getRepository(User::class);
         do {
-            $random = 'ext-' . str_pad(mt_rand(0, 9999999), 7, '0', STR_PAD_LEFT);
-            $obj = $repository->findOneByUsername($random);
+            $random = 'ext-' . str_pad((string)mt_rand(0, 9999999), 7, '0', STR_PAD_LEFT);
+            $obj = $repository->getByRandomName($random);
         } while ($obj !== null);
 
         return $random;

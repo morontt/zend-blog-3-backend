@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -10,7 +11,6 @@ namespace App\Command;
 
 use App\Entity\Comment;
 use App\Utils\ExternalLinkProcessor;
-use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -18,19 +18,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 class ExternalLinksCommand extends Command
 {
-    /**
-     * @var EntityManager
-     */
-    private $em;
-
-    /**
-     * @param EntityManagerInterface $em
-     */
-    public function __construct(EntityManagerInterface $em)
+    public function __construct(private EntityManagerInterface $em)
     {
-        $this->em = $em;
-        $em->getConfiguration()->setSQLLogger(null);
-
         parent::__construct();
     }
 
@@ -61,9 +50,9 @@ class ExternalLinksCommand extends Command
                 ->setMaxResults(20)
             ;
 
-            /* @var Comment[] $comments */
+            /** @var Comment[] $comments */
             $comments = $qb->getQuery()->getResult();
-            $output->writeln(count($comments));
+            $output->writeln((string)count($comments));
             foreach ($comments as $entity) {
                 $newContent = $linkProcessor->upgradeLinks($entity->getText());
                 if ($newContent) {

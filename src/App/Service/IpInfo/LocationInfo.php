@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service\IpInfo;
 
 use LogicException;
@@ -9,61 +11,41 @@ class LocationInfo
     /**
      * @var string[]
      */
-    private static array $properties = [
+    private static array $stringProperties = [
         'countryCode',
         'countryName',
         'regionName',
         'cityName',
+    ];
+
+    /**
+     * @var string[]
+     */
+    private static array $nullStringProperties = [
         'zipCode',
         'latitude',
         'longitude',
         'timeZone',
     ];
 
-    /**
-     * @var string
-     */
     public string $countryCode;
 
-    /**
-     * @var string
-     */
     public string $countryName;
 
-    /**
-     * @var string
-     */
     public string $cityName;
 
-    /**
-     * @var string
-     */
     public string $regionName;
 
-    /**
-     * @var string|null
-     */
-    public $latitude;
+    public ?string $latitude = null;
+
+    public ?string $longitude = null;
+
+    public ?string $timeZone = null;
+
+    public ?string $zipCode = null;
 
     /**
-     * @var string|null
-     */
-    public $longitude;
-
-    /**
-     * @var string|null
-     */
-    public $timeZone;
-
-    /**
-     * @var string|null
-     */
-    public $zipCode;
-
-    /**
-     * @param array $data
-     *
-     * @return LocationInfo
+     * @param array<string, string> $data
      */
     public static function createFromArray(array $data): LocationInfo
     {
@@ -76,8 +58,11 @@ class LocationInfo
         }
 
         $self = new self();
-        foreach (static::$properties as $property) {
-            $self->$property = $data[$property] ?? null;
+        foreach (self::$stringProperties as $property) {
+            $self->$property = (string)($data[$property] ?? '-');
+        }
+        foreach (self::$nullStringProperties as $property) {
+            $self->$property = !empty($data[$property]) ? (string)($data[$property]) : null;
         }
 
         return $self;

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * User: morontt
  * Date: 01.01.2025
@@ -19,7 +20,7 @@ interface CategoryInterface
 
     public function getNestedSet(): NestedSet;
 
-    public function getParent();
+    public function getParent(): ?CategoryInterface;
 
     public function getPostsCount(): int;
 }

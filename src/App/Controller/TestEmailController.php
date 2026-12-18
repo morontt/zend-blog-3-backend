@@ -4,35 +4,29 @@ namespace App\Controller;
 
 use App\Repository\CommentRepository;
 use App\Service\Mailer;
-use Sensio\Bundle\FrameworkExtraBundle\Configuration\Template;
+use SortDirection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 
 class TestEmailController extends AbstractController
 {
-    /**
-     * @Route("/test-emails", methods={"GET"})
-     *
-     * @Template()
-     *
-     * @return array
-     */
-    public function indexAction(): array
+    #[Route(path: '/admin/test-emails', methods: ['GET'], name: 'test_emails')]
+    public function indexAction(): Response
     {
-        return [];
+        return $this->render('test_email/index.html.twig');
     }
 
     /**
-     * @Route("/test-emails", methods={"POST"})
-     *
      * @param Mailer $mailer
      * @param CommentRepository $repository
      * @param Request $request
      *
      * @return RedirectResponse
      */
+    #[Route(path: '/admin/test-emails', methods: ['POST'])]
     public function sendAction(Mailer $mailer, CommentRepository $repository, Request $request): RedirectResponse
     {
         $mailTo = $request->request->get('_receiver');
@@ -40,7 +34,7 @@ class TestEmailController extends AbstractController
             $qb = $repository->createQueryBuilder('c');
             $qb
                 ->select()
-                ->orderBy('c.id', 'DESC')
+                ->orderBy('c.id', SortDirection::Descending)
                 ->setMaxResults(1)
                 ->setFirstResult(mt_rand(0, 500))
             ;
@@ -50,6 +44,6 @@ class TestEmailController extends AbstractController
             $mailer->newComment($comment, $request->request->get('_receiver'), false);
         }
 
-        return new RedirectResponse('/test-emails');
+        return $this->redirectToRoute('test_emails');
     }
 }

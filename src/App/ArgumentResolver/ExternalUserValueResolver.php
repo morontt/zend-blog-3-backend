@@ -5,23 +5,24 @@ namespace App\ArgumentResolver;
 use App\DTO\ExternalUserDTO;
 use App\Utils\VerifyEmail;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpKernel\Controller\ArgumentValueResolverInterface;
+use Symfony\Component\HttpKernel\Controller\ValueResolverInterface;
 use Symfony\Component\HttpKernel\ControllerMetadata\ArgumentMetadata;
 
-class ExternalUserValueResolver implements ArgumentValueResolverInterface
+class ExternalUserValueResolver implements ValueResolverInterface
 {
-    public function supports(Request $request, ArgumentMetadata $argument)
+    /**
+     * @return ExternalUserDTO[]
+     */
+    public function resolve(Request $request, ArgumentMetadata $argument): iterable
     {
-        if (ExternalUserDTO::class !== $argument->getType()) {
-            return false;
+        if (
+            ExternalUserDTO::class !== $argument->getType()
+            || !$request->request->has('userData')
+        ) {
+            return [];
         }
 
-        return $request->request->has('userData');
-    }
-
-    public function resolve(Request $request, ArgumentMetadata $argument)
-    {
-        $data = $request->request->get('userData');
+        $data = $request->request->all('userData');
         $dto = new ExternalUserDTO();
 
         $dto->id = $data['id'];
@@ -40,6 +41,6 @@ class ExternalUserValueResolver implements ArgumentValueResolverInterface
         $dto->gender = $data['gender'] ?? null;
         $dto->avatar = $data['avatar'] ?? null;
 
-        yield $dto;
+        return [$dto];
     }
 }

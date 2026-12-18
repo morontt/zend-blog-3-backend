@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Created by PhpStorm.
  * User: morontt
@@ -9,16 +12,14 @@
 namespace App\Command;
 
 use App\Cron\CronServiceInterface;
+use Symfony\Component\Console\Attribute\AsCommand;
 
+#[AsCommand(
+    name: 'mtt:cron:daily',
+    description: 'Start daily crons',
+)]
 class CronDailyCommand extends CronCommand
 {
-    protected function configure(): void
-    {
-        $this
-            ->setName('mtt:cron:daily')
-            ->setDescription('Start daily crons');
-    }
-
     /**
      * @return CronServiceInterface[]
      */
